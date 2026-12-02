@@ -180,7 +180,7 @@ val LocalDemoContentTop = staticCompositionLocalOf { 0.dp }
        }
       },
      )
-     else if(tab==1) LucentHeader("组件与功能")
+     else if(tab==1) LucentHeader("组件与功能", glass = true)
      Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
       LucentNavigation(listOf(LucentDestination("时间线",Icons.Outlined.DynamicFeed,Icons.Rounded.DynamicFeed),LucentDestination("组件",Icons.Outlined.LocalFireDepartment,Icons.Rounded.LocalFireDepartment),LucentDestination("设置",Icons.Outlined.Settings,Icons.Rounded.Settings)),tab,{tab=it})
      }
@@ -191,7 +191,7 @@ val LocalDemoContentTop = staticCompositionLocalOf { 0.dp }
       screen == "about" && target.isNotEmpty() -> specChapters.getValue(target)
       else -> titles.getValue(screen)
      }
-     LucentHeader(title, ::back)
+     LucentHeader(title, ::back, glass = screen in glassHeaderScreens)
     }
    }) {
     Box(Modifier.fillMaxSize().then(if(!root && route.name!="video") Modifier.navigationBarsPadding() else Modifier).clipToBounds()) {
@@ -219,6 +219,8 @@ val LocalDemoContentTop = staticCompositionLocalOf { 0.dp }
  model.busy?.let{title->ReviewAlertDialog(onDismissRequest={},title={Text(title)},text={Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(16.dp)){CircularProgressIndicator(Modifier.size(24.dp));Text("正在处理，请稍候…")}},confirmButton={TextButton(onClick=hapticClick(model::cancel)){Text("取消")}})}
  model.result?.let{(title,body)->LucentResult(title,body,model::dismiss)}
 }
+
+private val glassHeaderScreens = setOf("controls", "glass", "article", "comments", "favorites", "history")
 
 @Composable
 private fun ReferenceFeedHeader(

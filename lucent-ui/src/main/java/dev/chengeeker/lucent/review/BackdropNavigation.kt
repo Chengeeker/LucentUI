@@ -1,10 +1,13 @@
 // Adapted from Review, Copyright 2026 Chengeeker, MIT.
 package dev.chengeeker.lucent.review
 
+import android.os.Build
 import androidx.annotation.RequiresApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
@@ -47,6 +50,32 @@ private class NavigationBackdrop(
             drawLayer(source)
         }
     }
+}
+
+@Composable
+internal fun Modifier.glassHeaderBackdrop(background: Color, translucent: Boolean): Modifier {
+    val backdrop = LocalBackdrop.current ?: return this.background(background)
+    val surface = MaterialTheme.colorScheme.surface
+    val base = if (surface.luminance() < .5f) Color.Black else Color.White
+    val tint = base.copy(alpha = if (translucent) .70f else .92f)
+    val blurRadius = if (translucent) 6.dp else 2.dp
+    if (Build.VERSION.SDK_INT < 33) {
+        return frostedBackdrop(tint, panel = true, blur = blurRadius, panelAlpha = tint.alpha, showBorder = false)
+    }
+    val source = remember(backdrop, background) {
+        NavigationBackdrop(backdrop.layer, { backdrop.origin }, background)
+    }
+    return drawBackdrop(
+        backdrop = source,
+        shape = { RectangleShape },
+        effects = {
+            blur(blurRadius.toPx())
+            lens(24.dp.toPx(), 24.dp.toPx())
+        },
+        highlight = { Highlight.Default.copy(alpha = .35f) },
+        shadow = null,
+        onDrawSurface = { drawRect(tint) },
+    )
 }
 
 @RequiresApi(33)

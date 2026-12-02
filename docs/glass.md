@@ -17,6 +17,8 @@ BackdropHost(overlay = { LucentHeader("阅读", onBack) }) {
 默认20dp模糊、45%表面色，顶部95%至透明保护渐变，0.5dp底边。API31+ 使用 GraphicsLayer / BlurEffect；API26–30 使用 Review 的四分之一尺寸采样及三轮 box blur。旧系统仅在来源 revision 变化时重新模糊，非活动页面暂停采样。
 磨砂顶栏独立于“液态玻璃”开关，关闭底栏液态玻璃不会取消顶栏模糊。
 
+Demo 的组件列表、组件演示、动态详情、评论、收藏和历史页采用 Lucent Player 1.0.13 的液态玻璃顶栏。通过 `LucentHeader(glass = true, ...)` 选择材质，保留 56dp 顶栏、系统栏边距及原有点击行为。开启时采样当前页面背景，经典玻璃使用 6dp 模糊与 70% 着色，通透磨砂使用 2dp 与 92%。API 33+ 使用 Kyant Backdrop，旧版本使用现有磨砂采样。关闭液态玻璃时回到默认磨砂顶栏。
+
 ## 液态玻璃
 
 API33+ 沿用 Kyant Backdrop；旧版本沿用 QWEA GLES；`NavigationGlassChoice` 提供磨砂和通透选择，含真实动画预览。图库按钮也使用 Review 的48dp阻尼和锚定拉伸。

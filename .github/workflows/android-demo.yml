@@ -1,0 +1,46 @@
+name: Build Android Demo
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: 'platforms;android-37.2 build-tools;37.0.0'
+      - name: Build and lint the ARM64 Demo
+        run: bash ./gradlew --no-daemon :demo:lintVitalRelease :demo:assembleRelease
+      - name: Verify and stage the unsigned APK
+        run: |
+          apk=demo/build/outputs/apk/release/demo-release-unsigned.apk
+          tools="$ANDROID_HOME/build-tools/37.0.0"
+          metadata="$("$tools/aapt" dump badging "$apk")"
+          grep -q "^package: name='dev.chengeeker.lucent.demo' " <<< "$metadata"
+          grep -Eq "^native-code: 'arm64-v8a'[[:space:]]*$" <<< "$metadata"
+          "$tools/zipalign" -c -P 16 4 "$apk"
+          cp "$apk" LucentUI-demo-arm64-unsigned.apk
+          sha256sum LucentUI-demo-arm64-unsigned.apk > SHA256SUMS
+      - uses: actions/upload-artifact@v7
+        with:
+          name: LucentUI-demo-arm64-unsigned
+          path: |
+            LucentUI-demo-arm64-unsigned.apk
+            SHA256SUMS
+          if-no-files-found: error
+          retention-days: 7

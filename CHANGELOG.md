@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.23+25
+
+- Apply Lucent Player's liquid-glass header to Demo component and reading pages and use a consistent glass-style label.
+- Build the ARM64 Demo in GitHub Actions and upload the APK for local signing.
+
 ## 0.2.22+24
 
 - Move portrait video controls closer to the player’s bottom edge and keep them clear of the system navigation bar.
