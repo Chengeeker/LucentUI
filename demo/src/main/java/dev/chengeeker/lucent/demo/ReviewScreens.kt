@@ -74,7 +74,7 @@ fun ReviewAppearance(model:DemoModel,open:(String)->Unit) {
   Spacer(Modifier.height(16.dp))
   SettingsSection("底部导航") {ReferenceToggle("使用悬浮底栏","居中显示悬浮式导航栏",Icons.Outlined.Dock,model.bool("floating")){model.set("floating",it)}}
   SettingsSection("显示效果") {
-   ReferenceToggle("使用液态玻璃效果","控制液态玻璃控件；当前应用于悬浮底栏",Icons.Outlined.BlurOn,model.bool("glass")){model.set("glass",it)}
+   ReferenceToggle("使用液态玻璃效果","适用于悬浮底栏和支持液态玻璃的页面顶栏",Icons.Outlined.BlurOn,model.bool("glass")){model.set("glass",it)}
    if(model.bool("glass") && model.bool("floating")) dev.chengeeker.lucent.review.NavigationGlassChoice(model.bool("translucent"),hapticsEnabled=model.bool("haptics")){model.set("translucent",it)}
   }
   SettingsSection("应用图标") {LucentRow("自定义应用图标",model.str("icon"),Icons.Outlined.AppShortcut,onClick={open("icons")})}
