@@ -67,7 +67,7 @@ internal fun Modifier.glassHeaderBackdrop(background: Color, translucent: Boolea
     }
     return drawBackdrop(
         backdrop = source,
-        shape = { RectangleShape },
+        shape = { RoundedCornerShape(0.dp) },
         effects = {
             blur(blurRadius.toPx())
             lens(24.dp.toPx(), 24.dp.toPx())
