@@ -3,6 +3,7 @@
 
 package dev.chengeeker.lucent
 
+import android.content.res.Configuration
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -23,6 +24,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.SpanStyle
@@ -153,6 +155,7 @@ fun LucentVideoBottom(
     onSeek: (Long) -> Unit,
     onSeekEnd: () -> Unit = {},
 ) {
+    val portraitInline = !fullscreen && LocalConfiguration.current.orientation == Configuration.ORIENTATION_PORTRAIT
     Column(
         modifier
             .fillMaxWidth()
@@ -168,7 +171,7 @@ fun LucentVideoBottom(
                 start = if (fullscreen) 28.dp else 16.dp,
                 top = 12.dp,
                 end = if (fullscreen) 28.dp else 16.dp,
-                bottom = 12.dp,
+                bottom = if (portraitInline) 4.dp else 12.dp,
             )
     ) {
         LucentVideoTrack(position, duration, buffered, enabled, hapticClick(onSeekStart), onSeek, onSeekEnd)

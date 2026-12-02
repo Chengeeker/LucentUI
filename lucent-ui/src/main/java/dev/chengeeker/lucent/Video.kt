@@ -344,17 +344,15 @@ fun LucentVideo(
                                             pulse()
                                             if (player.isPlaying) player.pause() else player.play()
                                         } else {
+                                            controls = !controls
                                             pendingTap?.cancel()
                                             pendingTapPosition = change.position
                                             pendingTapTime = change.uptimeMillis
                                             pendingTap = gestureScope.launch {
                                                 delay(viewConfiguration.doubleTapTimeoutMillis)
-                                                if (pendingTapPosition != null) {
-                                                    pulse()
-                                                    controls = !controls
-                                                    pendingTapPosition = null
-                                                }
+                                                pendingTapPosition = null
                                             }
+                                            pulse()
                                         }
                                     }
                                     break
@@ -426,7 +424,9 @@ fun LucentVideo(
         }
         if (showChrome)
             LucentVideoBottom(
-                Modifier.align(Alignment.BottomCenter).onSizeChanged { onControlsHeight(it.height) },
+                Modifier.align(Alignment.BottomCenter)
+                    .then(if (!fullscreen && !landscape) Modifier.navigationBarsPadding() else Modifier)
+                    .onSizeChanged { onControlsHeight(it.height) },
                 position,
                 duration,
                 player.bufferedPosition,

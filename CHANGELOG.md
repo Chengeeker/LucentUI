@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.22+24
+
+- Move portrait video controls closer to the player’s bottom edge and keep them clear of the system navigation bar.
+
+## 0.2.21+23
+
+- Toggle video controls immediately on tap instead of waiting for the double-tap timeout; double-tap playback remains available.
+
 ## 0.2.20+22
 
 - Sync the shared video player with the cross-app hold-to-boost, drag-to-lock/unlock gesture, independent HUD timing, capsule styling, and video-aware HUD position.
