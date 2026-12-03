@@ -127,10 +127,10 @@ internal fun galleryOriginalPillBottomMargin(hasStrip: Boolean, stripBottom: and
     if (hasStrip) stripBottom + 64.dp + 8.dp else 24.dp
 
 @Composable
-internal fun GalleryOriginalPill(state: GalleryHiResState?, hdr: Boolean) {
+internal fun GalleryOriginalPill(state: GalleryHiResState?, hdr: Boolean, canRequest: Boolean) {
     val liquid = dev.chengeeker.lucent.LocalLucentStyle.current.glass
     val phase = state?.phase ?: GalleryHiResPhase.IDLE
-    val enabled = state != null && (phase == GalleryHiResPhase.IDLE || phase == GalleryHiResPhase.FAILED)
+    val enabled = canRequest && state != null && (phase == GalleryHiResPhase.IDLE || phase == GalleryHiResPhase.FAILED)
     val caption = when (phase) {
         GalleryHiResPhase.IDLE -> "加载原图"
         GalleryHiResPhase.LOADING -> {

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.24+26
+
+- Keep the filmstrip and bottom controls steady while browsing mixed media. Videos show their cover until the final page settles and centers.
+
 ## 0.2.23+25
 
 - Apply Lucent Player's liquid-glass header to Demo component and reading pages and use a consistent glass-style label.
