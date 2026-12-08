@@ -102,12 +102,14 @@ internal fun SavedPostsPage(model: DemoModel, favorites: Boolean, open: (String)
 }
 
 @Composable
-internal fun ArticlePage(model: DemoModel, post: DemoPost?, jumpToComments: Boolean, onVideo: () -> Unit) {
+internal fun ArticlePage(
+    model: DemoModel, post: DemoPost?, list: androidx.compose.foundation.lazy.LazyListState,
+    jumpToComments: Boolean, modifier: Modifier = Modifier, onVideo: () -> Unit,
+) {
     if (post == null) {
         PageList { item { LucentEmpty("动态不可用", "返回时间线查看其他动态。") } }
         return
     }
-    val list = rememberLazyListState()
     val sample = post.id == sampleArticle.id
     var limit by rememberSaveable { mutableIntStateOf(10) }
     var refreshing by remember { mutableStateOf(false) }
@@ -131,7 +133,7 @@ internal fun ArticlePage(model: DemoModel, post: DemoPost?, jumpToComments: Bool
     }
     fun compose(reply: DemoComment?) { target = reply; composerOpen = true }
     LucentRefresh(refreshing, { refreshing = true }) {
-        LazyColumn(Modifier.fillMaxSize().imePadding(), state = list,
+        LazyColumn(modifier.fillMaxSize().imePadding(), state = list,
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = LocalDemoContentTop.current + 12.dp, bottom = 24.dp)) {
             item {
                 Column(Modifier.padding(vertical = 12.dp)) {

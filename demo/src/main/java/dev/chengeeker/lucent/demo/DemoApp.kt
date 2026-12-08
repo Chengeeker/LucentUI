@@ -19,6 +19,7 @@ import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.*
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.*
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.*
@@ -95,6 +96,8 @@ val LocalDemoContentTop = staticCompositionLocalOf { 0.dp }
  fun back(){if(routes.size>1)routes.removeAt(routes.lastIndex)}
  val context=LocalContext.current;val activity=context.activity();val colors=MaterialTheme.colorScheme
  val drawer=rememberDrawerState(DrawerValue.Closed);val scope=rememberCoroutineScope()
+ val immersionEnabled = model.bool("feedImmersion")
+ val immersion = rememberFeedImmersion(feedList, tab == 0 && immersionEnabled)
  BackHandler(drawer.isOpen){scope.launch{drawer.close()}}
  val canReturn = routes.size > 1 && !drawer.isOpen
  val predictive = android.os.Build.VERSION.SDK_INT >= 34 && model.bool("predictiveBack") && LocalLucentStyle.current.motion
@@ -161,14 +164,20 @@ val LocalDemoContentTop = staticCompositionLocalOf { 0.dp }
    return@PageStack
   }
   val root=screen=="root"
+  val readingPage = screen == "article" || screen == "comments"
+  val post = if (readingPage) model.findPost(target) else null
+  val readingList = if (readingPage) rememberLazyListState() else null
+  val readingImmersion = readingList?.let { rememberFeedImmersion(it, immersionEnabled && post != null) }
   val landscape=LocalConfiguration.current.orientation==android.content.res.Configuration.ORIENTATION_LANDSCAPE
   val hideVideoBar=route.name=="video" && landscape
   val top=if(root && tab==2 || hideVideoBar)0.dp else WindowInsets.statusBars.asPaddingValues().calculateTopPadding()+56.dp
   CompositionLocalProvider(LocalDemoContentTop provides top,dev.chengeeker.lucent.review.LocalContentTop provides top) {
-   BackdropHost(overlay={
+   val feedImmersion = immersion.takeIf { root && tab == 0 }
+   BackdropHost(modifier = if (feedImmersion != null || readingImmersion != null) Modifier.clipToBounds() else Modifier, overlay={
     if(root){
      if(tab==0) ReferenceFeedHeader(
       group = group,
+      modifier = feedImmersion?.slide(top = true) ?: Modifier,
       drawer = { scope.launch { drawer.open() } },
       search = { open("search") },
       publish = { open("draft") },
@@ -181,7 +190,7 @@ val LocalDemoContentTop = staticCompositionLocalOf { 0.dp }
       },
      )
      else if(tab==1) LucentHeader("组件与功能", glass = true)
-     Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth()) {
+     Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().then(feedImmersion?.slide(top = false) ?: Modifier)) {
       LucentNavigation(listOf(LucentDestination("时间线",Icons.Outlined.DynamicFeed,Icons.Rounded.DynamicFeed),LucentDestination("组件",Icons.Outlined.LocalFireDepartment,Icons.Rounded.LocalFireDepartment),LucentDestination("设置",Icons.Outlined.Settings,Icons.Rounded.Settings)),tab,{tab=it})
      }
     } else if (!hideVideoBar) {
@@ -191,14 +200,18 @@ val LocalDemoContentTop = staticCompositionLocalOf { 0.dp }
       screen == "about" && target.isNotEmpty() -> specChapters.getValue(target)
       else -> titles.getValue(screen)
      }
-     LucentHeader(title, ::back, glass = screen in glassHeaderScreens)
+     Box(readingImmersion?.slide(top = true) ?: Modifier) {
+      LucentHeader(title, ::back, glass = screen in glassHeaderScreens)
+     }
     }
    }) {
     Box(Modifier.fillMaxSize().then(if(!root && route.name!="video") Modifier.navigationBarsPadding() else Modifier).clipToBounds()) {
-    if(root)tabStates.SaveableStateProvider(tab){when(tab){0->ReviewFeed(model,group,feedList,::open);1->ReviewCatalog(::open);else->ReviewSettingsRoot(model,::open)}}
+    if(root)tabStates.SaveableStateProvider(tab){when(tab){0->ReviewFeed(model,group,feedList,::open,
+     modifier = if (feedImmersion != null) Modifier.nestedScroll(feedImmersion) else Modifier);1->ReviewCatalog(::open);else->ReviewSettingsRoot(model,::open)}}
     else when(screen){
      "settings" -> ReviewSettingsRoot(model, ::open, embedded = true)
-     "article", "comments" -> ArticlePage(model, model.findPost(target), screen == "comments") { open("video") }
+     "article", "comments" -> ArticlePage(model, post, checkNotNull(readingList), screen == "comments",
+      modifier = if (readingImmersion != null) Modifier.nestedScroll(readingImmersion) else Modifier) { open("video") }
      "favorites", "history" -> SavedPostsPage(model, screen == "favorites", ::open)
      "about" -> AboutPage(target, ::open)
      "appearance"->ReviewAppearance(model,::open)
@@ -225,6 +238,7 @@ private val glassHeaderScreens = setOf("controls", "glass", "article", "comments
 @Composable
 private fun ReferenceFeedHeader(
     group: FeedGroup,
+    modifier: Modifier,
     drawer: () -> Unit,
     search: () -> Unit,
     publish: () -> Unit,
@@ -233,7 +247,7 @@ private fun ReferenceFeedHeader(
 ) {
     var expanded by remember { mutableStateOf(false) }
     val rotation by animateFloatAsState(if (expanded) 180f else 0f, label = "group-arrow")
-    Box(Modifier.frostedBackdrop(MaterialTheme.colorScheme.background)) {
+    Box(modifier.frostedBackdrop(MaterialTheme.colorScheme.background)) {
         TopAppBar(
             title = {
                 Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {

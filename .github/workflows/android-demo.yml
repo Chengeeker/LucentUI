@@ -25,7 +25,7 @@ jobs:
         with:
           packages: 'platforms;android-37.2 build-tools;37.0.0'
       - name: Build and lint the ARM64 Demo
-        run: bash ./gradlew --no-daemon :demo:lintVitalRelease :demo:assembleRelease
+        run: bash ./gradlew --no-daemon :demo:lintVitalRelease :demo:assembleRelease :lucent-ui:testDebugUnitTest --tests '*LazyGallerySyncTest' --tests '*GalleryPlaybackCandidateTest'
       - name: Verify and stage the unsigned APK
         run: |
           apk=demo/build/outputs/apk/release/demo-release-unsigned.apk

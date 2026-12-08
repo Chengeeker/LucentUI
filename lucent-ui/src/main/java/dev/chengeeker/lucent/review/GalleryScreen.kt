@@ -397,6 +397,15 @@ private fun galleryRatio(media: GalleryMedia): Float = if (media.width > 0 && me
 internal fun galleryPlaybackCandidate(page: Int, settledPage: Int, offset: Float, moving: Boolean): Int? =
     page.takeIf { !moving && page == settledPage && offset == 0f }
 
+internal fun galleryThumbnailOffsetToRequest(
+    thumbnailOffset: Float, pagerOffset: Float, samePage: Boolean, moving: Boolean,
+): Float? = when {
+    // Replace even a fractional request that the pager has not measured yet.
+    !moving -> 0f
+    !samePage || abs(pagerOffset - thumbnailOffset) > .001f -> thumbnailOffset
+    else -> null
+}
+
 @Composable
 internal fun GalleryThumbnails(media: List<GalleryMedia>, pager: androidx.compose.foundation.pager.PagerState,
     thumbnails: LazyListState, modifier: Modifier) {
@@ -470,15 +479,13 @@ internal fun GalleryThumbnails(media: List<GalleryMedia>, pager: androidx.compos
                         }
                         val position = rawPosition.coerceIn(0f, media.lastIndex.toFloat())
                         val page = position.roundToInt()
-                        val fraction = if (moving) position - page else 0f
                         if (page != previousPage) {
                             val now = android.os.SystemClock.uptimeMillis()
                             if (now - lastTick >= 12L) { tick(); lastTick = now }
                             previousPage = page
                         }
-                        val offsetChanged = if (moving) abs(pager.currentPageOffsetFraction - fraction) > .001f
-                            else pager.currentPageOffsetFraction != 0f
-                        if (pager.currentPage != page || offsetChanged) {
+                        galleryThumbnailOffsetToRequest(position - page, pager.currentPageOffsetFraction,
+                            samePage = pager.currentPage == page, moving = moving)?.let { fraction ->
                             pager.requestScrollToPage(page, fraction)
                         }
                     }

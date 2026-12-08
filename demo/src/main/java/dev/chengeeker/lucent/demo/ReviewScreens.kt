@@ -79,8 +79,11 @@ fun ReviewAppearance(model:DemoModel,open:(String)->Unit) {
   }
   SettingsSection("应用图标") {LucentRow("自定义应用图标",model.str("icon"),Icons.Outlined.AppShortcut,onClick={open("icons")})}
   SettingsSection("屏幕显示") {LucentRow("屏幕帧率设置",model.str("refresh"),Icons.Outlined.Speed,onClick={open("refresh")})}
-  if (android.os.Build.VERSION.SDK_INT >= 34) SettingsSection("手势与动效") {
-   ReferenceToggle("可预测性返回", "应用内页面随系统返回手势预览上一页", Icons.Outlined.Swipe, model.bool("predictiveBack")) {
+  SettingsSection("手势与动效") {
+   ReferenceToggle("时间线沉浸模式", "时间线收起顶栏和底栏，阅读详情仅收起顶栏", Icons.Outlined.Swipe, model.bool("feedImmersion")) {
+    model.set("feedImmersion", it)
+   }
+   if (android.os.Build.VERSION.SDK_INT >= 34) ReferenceToggle("可预测性返回", "应用内页面随系统返回手势预览上一页", Icons.Outlined.Swipe, model.bool("predictiveBack")) {
     model.set("predictiveBack", it)
    }
   }
@@ -219,7 +222,7 @@ private fun BoxScope.TimelineMediaBadge(text: String) {
  }
 }
 @Composable
-fun ReviewFeed(model: DemoModel, group: FeedGroup, list: LazyListState, open: (String) -> Unit) {
+fun ReviewFeed(model: DemoModel, group: FeedGroup, list: LazyListState, open: (String) -> Unit, modifier: Modifier = Modifier) {
  var refresh by remember {mutableStateOf(false)}
  var selectedPost by remember { mutableStateOf<DemoPost?>(null) }
  val context = androidx.compose.ui.platform.LocalContext.current
@@ -233,7 +236,7 @@ fun ReviewFeed(model: DemoModel, group: FeedGroup, list: LazyListState, open: (S
  LucentRefresh(refresh,{refresh=true}) {
   val blocked = model.filterWords()
   val posts = model.posts.filter { group.matches(it) && blocked.none { word -> it.body.contains(word, true) } }
-  LazyColumn(Modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(top = LocalDemoContentTop.current + 4.dp, bottom = 104.dp)) {
+  LazyColumn(modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(top = LocalDemoContentTop.current + 4.dp, bottom = 104.dp)) {
    if (posts.isEmpty()) item { LucentEmpty("没有符合条件的动态", "可以切换分组或修改屏蔽词。") }
    items(posts, key = { it.id }) { post ->
     ReferencePost(post, model, open, onShare = { share(post) }, onMore = { selectedPost = post })

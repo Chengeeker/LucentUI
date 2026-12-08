@@ -74,6 +74,11 @@ class LazyGallerySyncTest {
 }
 
 class GalleryPlaybackCandidateTest {
+    @Test fun aSettledStripReplacesAnUnmeasuredFractionalRequest() {
+        assertEquals(0f, galleryThumbnailOffsetToRequest(.01f, 0f, samePage = true, moving = false))
+        assertNull(galleryThumbnailOffsetToRequest(.01f, .01f, samePage = true, moving = true))
+    }
+
     @Test fun passingVideoPagesWhileMovingDoesNotMakeThemEligible() {
         assertNull(galleryPlaybackCandidate(page = 1, settledPage = 1, offset = 0f, moving = true))
         assertNull(galleryPlaybackCandidate(page = 2, settledPage = 2, offset = 0f, moving = true))

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.26+28
+
+- Extend immersion to the header on article and comment pages.
+- Replace pending thumbnail-driven offsets with a centered page once the filmstrip settles.
+
+## 0.2.25+27
+
+- Add an optional timeline immersion mode that slides the header and navigation bar with the direction of scrolling.
+
 ## 0.2.24+26
 
 - Keep the filmstrip and bottom controls steady while browsing mixed media. Videos show their cover until the final page settles and centers.
