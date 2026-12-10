@@ -29,6 +29,7 @@ import androidx.core.content.FileProvider
 import coil.compose.AsyncImage
 import dev.chengeeker.lucent.*
 import dev.chengeeker.lucent.demo.data.DemoModel
+import dev.chengeeker.lucent.review.hapticClick
 import java.io.File
 import kotlinx.coroutines.*
 
@@ -224,7 +225,7 @@ internal fun SearchPage(onBack: () -> Unit, open: (String) -> Unit) {
     LucentStickyHeaderPage("搜索与消息", list, onBack = onBack, tabs = {
         PrimaryTabRow(selected, containerColor = Color.Transparent, divider = {}) {
             listOf("全部", "设置", "功能").forEachIndexed { index, label ->
-                Tab(selected == index, { selected = index }, Modifier.height(LucentTabsHeight), text = { Text(label) })
+                Tab(selected == index, hapticClick { selected = index }, Modifier.height(LucentTabsHeight), text = { Text(label) })
             }
         }
     }) { top ->
