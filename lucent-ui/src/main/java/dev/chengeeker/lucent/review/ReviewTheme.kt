@@ -65,7 +65,10 @@ fun reviewColors(scheme: ColorScheme, dark: Boolean, pureBlack: Boolean): ColorS
     pureBlack -> scheme.copy(background = Color.Black, surface = Color.Black,
         surfaceContainerLowest = Color(0xFF121212), surfaceContainer = Color(0xFF121212),
         surfaceContainerHigh = Color(0xFF181818), surfaceContainerHighest = Color(0xFF222222))
-    else -> scheme.copy(background = Color(0xFF111215), surfaceContainerLowest = Color(0xFF1B1C20))
+    else -> {
+        val background = Color(0xFF1B1C20)
+        scheme.copy(background = background, surface = background, surfaceContainerLowest = Color(0xFF202125))
+    }
 }
 
 @Composable

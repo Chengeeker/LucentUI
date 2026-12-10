@@ -82,21 +82,43 @@ fun LucentIcon(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LucentHeader(title:String,onBack:(()->Unit)?=null,actions:@Composable RowScope.()->Unit={}) {
- LucentHeader(title, onBack, glass = false, actions = actions)
+ LucentHeader(title, onBack, glass = true, actions = actions)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LucentHeader(title: String, onBack: (() -> Unit)? = null, glass: Boolean, actions: @Composable RowScope.() -> Unit = {}) {
- val background = MaterialTheme.colorScheme.background
- val style = LocalLucentStyle.current
- val surface = if (glass && style.glass) Modifier.glassHeaderBackdrop(background, style.translucent)
-               else Modifier.frostedBackdrop(background)
- Box(surface) {
- TopAppBar(title={Text(title,Modifier.padding(start=16.dp),fontSize=18.sp,fontWeight=reviewWeight(FontWeight.Bold))},
- navigationIcon={if(onBack!=null)IconButton(onClick=hapticClick(onBack)){Icon(Icons.AutoMirrored.Rounded.ArrowBack,"返回")}},
- actions=actions,expandedHeight=56.dp,colors=TopAppBarDefaults.topAppBarColors(containerColor=Color.Transparent))
- }
+    LucentHeaderSurface(glass = glass) { LucentTitleBar(title, onBack, actions) }
+}
+
+@Composable
+fun LucentHeaderSurface(
+    modifier: Modifier = Modifier,
+    glass: Boolean = true,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val background = MaterialTheme.colorScheme.background
+    val style = LocalLucentStyle.current
+    val surface = if (glass && style.glass && android.os.Build.VERSION.SDK_INT >= 33) {
+        Modifier.glassHeaderBackdrop(background, style.translucent)
+    } else Modifier.frostedBackdrop(background, showBorder = false)
+    Column(modifier.fillMaxWidth().then(surface), content = content)
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun LucentTitleBar(title: String, onBack: (() -> Unit)?, actions: @Composable RowScope.() -> Unit = {}) {
+    TopAppBar(
+        title = { Text(title, Modifier.padding(start = 16.dp), fontSize = 18.sp, fontWeight = reviewWeight(FontWeight.Bold)) },
+        navigationIcon = {
+            if (onBack != null) IconButton(onClick = hapticClick(onBack)) {
+                Icon(Icons.AutoMirrored.Rounded.ArrowBack, "返回")
+            }
+        },
+        actions = actions,
+        expandedHeight = LucentTokens.headerHeight,
+        colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent),
+    )
 }
 
 @Composable

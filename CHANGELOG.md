@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.27+29
+
+- Match page and header colors in both dark modes and remove the outline highlight from full-width glass.
+- Use a shared glass surface for pinned search filters and the page title.
+
 ## 0.2.26+28
 
 - Extend immersion to the header on article and comment pages.

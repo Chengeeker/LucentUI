@@ -163,6 +163,10 @@ val LocalDemoContentTop = staticCompositionLocalOf { 0.dp }
    }
    return@PageStack
   }
+  if (screen == "search") {
+   SearchPage(::back, ::open)
+   return@PageStack
+  }
   val root=screen=="root"
   val readingPage = screen == "article" || screen == "comments"
   val post = if (readingPage) model.findPost(target) else null
@@ -189,7 +193,7 @@ val LocalDemoContentTop = staticCompositionLocalOf { 0.dp }
        }
       },
      )
-     else if(tab==1) LucentHeader("组件与功能", glass = true)
+     else if(tab==1) LucentHeader("组件与功能")
      Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().then(feedImmersion?.slide(top = false) ?: Modifier)) {
       LucentNavigation(listOf(LucentDestination("时间线",Icons.Outlined.DynamicFeed,Icons.Rounded.DynamicFeed),LucentDestination("组件",Icons.Outlined.LocalFireDepartment,Icons.Rounded.LocalFireDepartment),LucentDestination("设置",Icons.Outlined.Settings,Icons.Rounded.Settings)),tab,{tab=it})
      }
@@ -201,7 +205,7 @@ val LocalDemoContentTop = staticCompositionLocalOf { 0.dp }
       else -> titles.getValue(screen)
      }
      Box(readingImmersion?.slide(top = true) ?: Modifier) {
-      LucentHeader(title, ::back, glass = screen in glassHeaderScreens)
+      LucentHeader(title, ::back)
      }
     }
    }) {
@@ -233,8 +237,6 @@ val LocalDemoContentTop = staticCompositionLocalOf { 0.dp }
  model.result?.let{(title,body)->LucentResult(title,body,model::dismiss)}
 }
 
-private val glassHeaderScreens = setOf("controls", "glass", "article", "comments", "favorites", "history")
-
 @Composable
 private fun ReferenceFeedHeader(
     group: FeedGroup,
@@ -247,7 +249,7 @@ private fun ReferenceFeedHeader(
 ) {
     var expanded by remember { mutableStateOf(false) }
     val rotation by animateFloatAsState(if (expanded) 180f else 0f, label = "group-arrow")
-    Box(modifier.frostedBackdrop(MaterialTheme.colorScheme.background)) {
+    LucentHeaderSurface(modifier) {
         TopAppBar(
             title = {
                 Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {

@@ -61,7 +61,6 @@ fun PatternPage(page: String, model: DemoModel, open: (String) -> Unit) {
         "video" -> VideoPage(model)
         "music" -> MusicPage(model)
         "drama" -> DramaPage(model)
-        "search" -> SearchPage(model, open)
         "devices" -> DevicesPage(model)
         "plugins" -> PluginsPage(model)
     }
@@ -211,67 +210,96 @@ private fun DramaPage(model: DemoModel) {
         }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun SearchPage(model: DemoModel, open: (String) -> Unit) {
+internal fun SearchPage(onBack: () -> Unit, open: (String) -> Unit) {
     var query by remember { mutableStateOf("") }
     var unread by remember { mutableStateOf(true) }
     var chat by remember { mutableStateOf(false) }
     var draft by remember { mutableStateOf("") }
     var lines by remember { mutableStateOf(listOf("欢迎使用 Lucent UI。这是本地会话示例。")) }
-    PageList(bottom = 24) {
-        item {
-            OutlinedTextField(
-                query,
-                { query = it },
-                Modifier.fillMaxWidth().padding(vertical = 16.dp),
-                label = { Text("搜索页面或设置") },
-                leadingIcon = { Icon(Icons.Rounded.Search, null) },
-                singleLine = true,
-            )
-        }
-        if (query.isNotBlank()) {
-            val term = query.trim()
-            val matches = searchableRoutes.filter { it.id != "search" && (it.title.contains(term, true) || it.detail.contains(term, true)) }
-            if (matches.isEmpty()) item { LucentEmpty("没有匹配的页面", "试试页面名称或其他关键词。") }
-            items(matches, key = { it.id }) { r ->
-                LucentCard { LucentRow(r.title, r.detail, onClick = { open(r.id) }) }
+    val colors = MaterialTheme.colorScheme
+    val list = rememberLazyListState()
+    var selected by remember { mutableIntStateOf(0) }
+    LucentStickyHeaderPage("搜索与消息", list, onBack = onBack, tabs = {
+        PrimaryTabRow(selected, containerColor = Color.Transparent, divider = {}) {
+            listOf("全部", "设置", "功能").forEachIndexed { index, label ->
+                Tab(selected == index, { selected = index }, Modifier.height(LucentTabsHeight), text = { Text(label) })
             }
-        } else {
+        }
+    }) { top ->
+        LazyColumn(
+            Modifier.fillMaxSize().navigationBarsPadding().imePadding(), list,
+            contentPadding = PaddingValues(start = 16.dp, top = top, end = 16.dp, bottom = 24.dp),
+        ) {
             item {
-                LucentSection("快速入口") {
-                    listOf("玻璃", "WebDAV", "字号").forEach { word ->
-                        LucentRow(word, onClick = { query = word })
+                TextField(
+                    query,
+                    { query = it },
+                    Modifier.fillMaxWidth().padding(vertical = 16.dp),
+                    label = { Text("搜索页面或设置") },
+                    leadingIcon = { Icon(Icons.Rounded.Search, null) },
+                    shape = RoundedCornerShape(20.dp),
+                    colors = TextFieldDefaults.colors(
+                        focusedContainerColor = colors.surfaceContainerLowest,
+                        unfocusedContainerColor = colors.surfaceContainerLowest,
+                        focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
+                    ),
+                    singleLine = true,
+                )
+            }
+            if (query.isNotBlank()) {
+                val term = query.trim()
+                lucentStickyTabs()
+                val matches = searchableRoutes.filter { route ->
+                    val settings = route in settingRoutes
+                    route.id != "search" && (route.title.contains(term, true) || route.detail.contains(term, true)) &&
+                        (selected == 0 || settings == (selected == 1))
+                }
+                if (matches.isEmpty()) item { LucentEmpty("没有匹配的页面", "试试页面名称或其他关键词。") }
+                items(matches, key = { it.id }) { r ->
+                    Surface(Modifier.fillMaxWidth().padding(vertical = 4.dp), color = colors.surfaceContainerLowest,
+                        shape = RoundedCornerShape(22.dp)) {
+                        LucentRow(r.title, r.detail, onClick = { open(r.id) })
                     }
                 }
-            }
-            item {
-                LucentSection("消息示例") {
-                    LucentRow(
-                        "设计助手",
-                        if (unread) "1 条未读 · 点击查看" else "已读",
-                        Icons.Rounded.ChatBubble,
-                        onClick = {
-                            chat = true
-                            unread = false
-                        },
-                    )
-                    if (chat) {
-                        lines.forEach { Text(it, Modifier.padding(16.dp)) }
-                        OutlinedTextField(
-                            draft,
-                            { draft = it },
-                            Modifier.fillMaxWidth().padding(16.dp),
-                            label = { Text("消息内容") },
-                        )
-                        LucentAction(
-                            "发送到本地示例",
-                            {
-                                lines = lines + "我：$draft"
-                                draft = ""
+            } else {
+                item {
+                    LucentSection("快速入口") {
+                        listOf("玻璃", "WebDAV", "字号").forEach { word ->
+                            LucentRow(word, onClick = { query = word })
+                        }
+                    }
+                }
+                item {
+                    LucentSection("消息示例") {
+                        LucentRow(
+                            "设计助手",
+                            if (unread) "1 条未读 · 点击查看" else "已读",
+                            Icons.Rounded.ChatBubble,
+                            onClick = {
+                                chat = true
+                                unread = false
                             },
-                            Modifier.padding(16.dp),
-                            enabled = draft.isNotBlank(),
                         )
+                        if (chat) {
+                            lines.forEach { Text(it, Modifier.padding(16.dp)) }
+                            OutlinedTextField(
+                                draft,
+                                { draft = it },
+                                Modifier.fillMaxWidth().padding(16.dp),
+                                label = { Text("消息内容") },
+                            )
+                            LucentAction(
+                                "发送到本地示例",
+                                {
+                                    lines = lines + "我：$draft"
+                                    draft = ""
+                                },
+                                Modifier.padding(16.dp),
+                                enabled = draft.isNotBlank(),
+                            )
+                        }
                     }
                 }
             }

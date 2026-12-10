@@ -55,13 +55,9 @@ private class NavigationBackdrop(
 @Composable
 internal fun Modifier.glassHeaderBackdrop(background: Color, translucent: Boolean): Modifier {
     val backdrop = LocalBackdrop.current ?: return this.background(background)
-    val surface = MaterialTheme.colorScheme.surface
-    val base = if (surface.luminance() < .5f) Color.Black else Color.White
+    val base = if (background.luminance() < .5f) background else Color.White
     val tint = base.copy(alpha = if (translucent) .70f else .92f)
     val blurRadius = if (translucent) 6.dp else 2.dp
-    if (Build.VERSION.SDK_INT < 33) {
-        return frostedBackdrop(tint, panel = true, blur = blurRadius, panelAlpha = tint.alpha, showBorder = false)
-    }
     val source = remember(backdrop, background) {
         NavigationBackdrop(backdrop.layer, { backdrop.origin }, background)
     }
@@ -72,7 +68,7 @@ internal fun Modifier.glassHeaderBackdrop(background: Color, translucent: Boolea
             blur(blurRadius.toPx())
             lens(24.dp.toPx(), 24.dp.toPx())
         },
-        highlight = { Highlight.Default.copy(alpha = .35f) },
+        highlight = null,
         shadow = null,
         onDrawSurface = { drawRect(tint) },
     )

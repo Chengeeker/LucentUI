@@ -2,7 +2,7 @@ name: Build Android Demo
 
 on:
   push:
-    branches: [main]
+    branches: [main, codex/demo-detail-immersion-20261208]
   workflow_dispatch:
 
 permissions:
@@ -25,7 +25,9 @@ jobs:
         with:
           packages: 'platforms;android-37.2 build-tools;37.0.0'
       - name: Build and lint the ARM64 Demo
-        run: bash ./gradlew --no-daemon :demo:lintVitalRelease :demo:assembleRelease :lucent-ui:testDebugUnitTest --tests '*LazyGallerySyncTest' --tests '*GalleryPlaybackCandidateTest'
+        env:
+          JAVA_TOOL_OPTIONS: -Drobolectric.dependency.repo.url=https://repo.maven.apache.org/maven2
+        run: bash ./gradlew --no-daemon :demo:lintVitalRelease :demo:assembleRelease :lucent-ui:testDebugUnitTest --tests '*LazyGallerySyncTest' --tests '*GalleryPlaybackCandidateTest' --tests '*StickyHeaderTest'
       - name: Verify and stage the unsigned APK
         run: |
           apk=demo/build/outputs/apk/release/demo-release-unsigned.apk
