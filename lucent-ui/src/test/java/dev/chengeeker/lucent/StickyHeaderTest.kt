@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
+import dev.chengeeker.lucent.review.HEADER_REFRACTION_SHADER
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.junit.Assert.assertEquals
@@ -32,6 +33,39 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class StickyHeaderTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+
+    @Test fun fullWidthHeaderRefractsAcrossEachRowWithoutDiagonalSeams() {
+        val size = 96
+        val input = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        for (y in 0 until size) for (x in 0 until size) {
+            input.setPixel(x, y, android.graphics.Color.rgb(y * 2, x * 2, 0))
+        }
+        val shader = android.graphics.RuntimeShader(HEADER_REFRACTION_SHADER.replace("content.eval(", "sample(content, "))
+        // Robolectric's native shader shadow only forwards the array uniform overload.
+        shader.setFloatUniform("height", floatArrayOf(84f))
+        shader.setFloatUniform("inset", floatArrayOf(6f))
+        shader.setFloatUniform("edge", floatArrayOf(24f))
+        shader.setInputShader("content", android.graphics.BitmapShader(input,
+            android.graphics.Shader.TileMode.CLAMP, android.graphics.Shader.TileMode.CLAMP))
+        val output = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(output)
+        canvas.javaClass.getMethod("setHwFeaturesInSwModeEnabled", Boolean::class.javaPrimitiveType).invoke(canvas, true)
+        canvas.drawRect(0f, 0f, size.toFloat(), size.toFloat(), android.graphics.Paint().apply { this.shader = shader })
+
+        for (y in 6 until 90) {
+            val centerRed = android.graphics.Color.red(output.getPixel(48, y))
+            for (x in listOf(1, 12, 84, 94)) {
+                val pixel = output.getPixel(x, y)
+                assertEquals("Refraction must be uniform along row $y", centerRed, android.graphics.Color.red(pixel))
+                assertEquals("Horizontal position must not shift", x * 2, android.graphics.Color.green(pixel))
+            }
+        }
+        val top = android.graphics.Color.red(output.getPixel(48, 8))
+        val bottom = android.graphics.Color.red(output.getPixel(48, 87))
+        assertTrue("Top edge must sample inward, got $top", top > 20)
+        assertTrue("Bottom edge must sample inward, got $bottom", bottom < 170)
+        assertEquals(input.getPixel(48, 48), output.getPixel(48, 48))
+    }
 
     @Test fun inlineAndPinnedFiltersKeepTheDarkPageColor() {
         var style by mutableStateOf(LucentStyle(mode = "dark"))

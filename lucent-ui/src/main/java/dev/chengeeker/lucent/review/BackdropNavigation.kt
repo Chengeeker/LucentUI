@@ -27,6 +27,7 @@ import com.kyant.backdrop.backdrops.rememberLayerBackdrop
 import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.drawPlainBackdrop
 import com.kyant.backdrop.effects.blur
+import com.kyant.backdrop.effects.effect
 import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.highlight.Highlight
 import kotlin.math.roundToInt
@@ -52,6 +53,7 @@ private class NavigationBackdrop(
     }
 }
 
+@RequiresApi(33)
 @Composable
 internal fun Modifier.glassHeaderBackdrop(background: Color, translucent: Boolean): Modifier {
     val backdrop = LocalBackdrop.current ?: return this.background(background)
@@ -66,13 +68,37 @@ internal fun Modifier.glassHeaderBackdrop(background: Color, translucent: Boolea
         shape = { RoundedCornerShape(0.dp) },
         effects = {
             blur(blurRadius.toPx())
-            lens(24.dp.toPx(), 24.dp.toPx())
+            val edge = minOf(24.dp.toPx(), size.height / 2f)
+            if (edge > 0f) {
+                val shader = obtainRuntimeShader("ReadingHeaderRefraction", HEADER_REFRACTION_SHADER)
+                shader.setFloatUniform("height", size.height)
+                shader.setFloatUniform("inset", padding)
+                shader.setFloatUniform("edge", edge)
+                effect(android.graphics.RenderEffect.createRuntimeShaderEffect(shader, "content"))
+            }
         },
         highlight = null,
         shadow = null,
         onDrawSurface = { drawRect(tint) },
     )
 }
+
+// The screen sides are clipped, so only the horizontal glass edges refract.
+internal const val HEADER_REFRACTION_SHADER = """
+    uniform shader content;
+    uniform float height;
+    uniform float inset;
+    uniform float edge;
+
+    half4 main(float2 coord) {
+        float top = coord.y - inset;
+        float bottom = height - top;
+        float t = clamp(1.0 - min(top, bottom) / edge, 0.0, 1.0);
+        float shift = (1.0 - sqrt(1.0 - t * t)) * edge;
+        float2 sampleAt = coord + float2(0.0, top < bottom ? shift : -shift);
+        return content.eval(sampleAt);
+    }
+"""
 
 @RequiresApi(33)
 @Composable

@@ -2,7 +2,7 @@ name: Build Android Demo
 
 on:
   push:
-    branches: [main, codex/demo-detail-immersion-20261208]
+    branches: [main, codex/demo-detail-immersion-20261208, codex/preview-lucent-headers]
   workflow_dispatch:
 
 permissions:
