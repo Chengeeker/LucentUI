@@ -49,7 +49,7 @@ fun ComponentsPage(model: DemoModel, open: (String) -> Unit) {
                     LucentAction("不可用", {}, enabled = false)
                     Box {
                         LucentAction("更多", { menu = true }, primary = false)
-                        DropdownMenu(menu, { menu = false }) {
+                        LucentPostDropdownMenu(menu, { menu = false }) {
                             DropdownMenuItem(
                                 { Text("查看说明") },
                                 {
@@ -178,10 +178,7 @@ fun ComponentsPage(model: DemoModel, open: (String) -> Unit) {
             model.report("操作已确认", "此示例未修改业务数据。")
         }
     if (sheet)
-        ModalBottomSheet(
-            onDismissRequest = { sheet = false },
-            containerColor = MaterialTheme.colorScheme.surface,
-        ) {
+        LucentPostActionSheet(onDismissRequest = { sheet = false }) {
             Column(Modifier.fillMaxWidth().imePadding().padding(16.dp)) {
                 Text("当前对象的操作", style = MaterialTheme.typography.titleLarge)
                 LucentRow(
