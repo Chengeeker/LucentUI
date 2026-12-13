@@ -40,7 +40,7 @@ class StickyHeaderTest {
         for (y in 0 until size) for (x in 0 until size) {
             input.setPixel(x, y, android.graphics.Color.rgb(y * 2, x * 2, 0))
         }
-        val shader = android.graphics.RuntimeShader(HEADER_REFRACTION_SHADER.replace("content.eval(", "sample(content, "))
+        val shader = android.graphics.RuntimeShader(HEADER_REFRACTION_SHADER)
         // Robolectric's native shader shadow only forwards the array uniform overload.
         shader.setFloatUniform("height", floatArrayOf(84f))
         shader.setFloatUniform("inset", floatArrayOf(6f))
