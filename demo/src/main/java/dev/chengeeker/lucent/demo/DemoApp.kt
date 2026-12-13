@@ -266,7 +266,7 @@ private fun ReferenceFeedHeader(
                         IconButton(onClick = hapticClick { expanded = !expanded }, modifier = Modifier.size(40.dp)) {
                             Icon(Icons.Rounded.ArrowDropDown, "切换分组", Modifier.rotate(rotation))
                         }
-                        DropdownMenu(expanded, { expanded = false }) {
+                        LucentPostDropdownMenu(expanded, { expanded = false }) {
                             FeedGroup.entries.forEach { item ->
                                 DropdownMenuItem(
                                     text = { Text(item.title) },
