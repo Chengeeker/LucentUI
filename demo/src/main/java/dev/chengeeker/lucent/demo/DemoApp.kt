@@ -205,7 +205,13 @@ val LocalDemoContentTop = staticCompositionLocalOf { 0.dp }
       else -> titles.getValue(screen)
      }
      Box(readingImmersion?.slide(top = true) ?: Modifier) {
-      LucentHeader(title, ::back)
+      var more by remember(post?.id) { mutableStateOf(false) }
+      LucentHeader(title, ::back) {
+          if (post != null) IconButton(onClick = hapticClick { more = true }) {
+              Icon(Icons.Rounded.MoreVert, "更多操作")
+          }
+      }
+      if (more && post != null) PostActions(model, post) { more = false }
      }
     }
    }) {

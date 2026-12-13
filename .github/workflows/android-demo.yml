@@ -2,7 +2,7 @@ name: Build Android Demo
 
 on:
   push:
-    branches: [main, codex/demo-detail-immersion-20261208, codex/preview-lucent-headers]
+    branches: [main, codex/demo-detail-immersion-20261208, codex/preview-lucent-headers, codex/preview-lucent-menus]
   workflow_dispatch:
 
 permissions:
@@ -27,7 +27,7 @@ jobs:
       - name: Build and lint the ARM64 Demo
         env:
           JAVA_TOOL_OPTIONS: -Drobolectric.dependency.repo.url=https://repo.maven.apache.org/maven2
-        run: bash ./gradlew --no-daemon :demo:lintVitalRelease :demo:assembleRelease :lucent-ui:testDebugUnitTest --tests '*LazyGallerySyncTest' --tests '*GalleryPlaybackCandidateTest' --tests '*StickyHeaderTest'
+        run: bash ./gradlew --no-daemon :demo:lintVitalRelease :demo:assembleRelease :lucent-ui:testDebugUnitTest --tests '*LazyGallerySyncTest' --tests '*GalleryPlaybackCandidateTest' --tests '*StickyHeaderTest' --tests '*PostMenuGlassTest'
       - name: Show failed test details
         if: failure()
         run: |

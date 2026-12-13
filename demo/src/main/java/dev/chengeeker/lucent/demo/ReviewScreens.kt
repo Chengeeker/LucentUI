@@ -74,8 +74,8 @@ fun ReviewAppearance(model:DemoModel,open:(String)->Unit) {
   Spacer(Modifier.height(16.dp))
   SettingsSection("底部导航") {ReferenceToggle("使用悬浮底栏","居中显示悬浮式导航栏",Icons.Outlined.Dock,model.bool("floating")){model.set("floating",it)}}
   SettingsSection("显示效果") {
-   ReferenceToggle("使用液态玻璃效果","适用于悬浮底栏和支持液态玻璃的页面顶栏",Icons.Outlined.BlurOn,model.bool("glass")){model.set("glass",it)}
-   if(model.bool("glass") && model.bool("floating")) dev.chengeeker.lucent.review.NavigationGlassChoice(model.bool("translucent"),hapticsEnabled=model.bool("haptics")){model.set("translucent",it)}
+   ReferenceToggle("使用液态玻璃效果","适用于顶栏、动态菜单、评论排序和悬浮底栏",Icons.Outlined.BlurOn,model.bool("glass")){model.set("glass",it)}
+   if(model.bool("glass")) dev.chengeeker.lucent.review.NavigationGlassChoice(model.bool("translucent"),hapticsEnabled=model.bool("haptics")){model.set("translucent",it)}
   }
   SettingsSection("应用图标") {LucentRow("自定义应用图标",model.str("icon"),Icons.Outlined.AppShortcut,onClick={open("icons")})}
   SettingsSection("屏幕显示") {LucentRow("屏幕帧率设置",model.str("refresh"),Icons.Outlined.Speed,onClick={open("refresh")})}
@@ -226,12 +226,6 @@ fun ReviewFeed(model: DemoModel, group: FeedGroup, list: LazyListState, open: (S
  var refresh by remember {mutableStateOf(false)}
  var selectedPost by remember { mutableStateOf<DemoPost?>(null) }
  val context = androidx.compose.ui.platform.LocalContext.current
- fun share(post: DemoPost) {
-  val intent = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
-   .putExtra(android.content.Intent.EXTRA_TEXT, post.author + "\n" + post.body)
-  runCatching { context.startActivity(android.content.Intent.createChooser(intent, "分享动态")) }
-   .onFailure { model.report("无法分享", "当前设备没有可用的分享应用。") }
- }
  LaunchedEffect(refresh){if(refresh){kotlinx.coroutines.delay(500);refresh=false}}
  LucentRefresh(refresh,{refresh=true}) {
   val blocked = model.filterWords()
@@ -239,26 +233,37 @@ fun ReviewFeed(model: DemoModel, group: FeedGroup, list: LazyListState, open: (S
   LazyColumn(modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(top = LocalDemoContentTop.current + 4.dp, bottom = 104.dp)) {
    if (posts.isEmpty()) item { LucentEmpty("没有符合条件的动态", "可以切换分组或修改屏蔽词。") }
    items(posts, key = { it.id }) { post ->
-    ReferencePost(post, model, open, onShare = { share(post) }, onMore = { selectedPost = post })
+    ReferencePost(post, model, open, onShare = { sharePost(context, model, post) }, onMore = { selectedPost = post })
    }
   }
  }
- selectedPost?.let { post ->
+ selectedPost?.let { post -> PostActions(model, post) { selectedPost = null } }
+}
+
+private fun sharePost(context: android.content.Context, model: DemoModel, post: DemoPost) {
+  val intent = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
+   .putExtra(android.content.Intent.EXTRA_TEXT, post.author + "\n" + post.body)
+  runCatching { context.startActivity(android.content.Intent.createChooser(intent, "分享动态")) }
+   .onFailure { model.report("无法分享", "当前设备没有可用的分享应用。") }
+ }
+
+@Composable
+internal fun PostActions(model: DemoModel, post: DemoPost, onDismiss: () -> Unit) {
+  val context = androidx.compose.ui.platform.LocalContext.current
   val title = post.title
   val bookmarked = model.isBookmarked(post.bookmarkKey)
-  ModalBottomSheet(onDismissRequest={selectedPost=null}) {
+  LucentPostActionSheet(onDismiss) {
    Column(Modifier.fillMaxWidth().padding(horizontal=16.dp).padding(bottom=24.dp)) {
     Text(title, Modifier.padding(16.dp), style=MaterialTheme.typography.titleMedium)
     LucentRow(if(bookmarked) "取消收藏" else "收藏", icon=if(bookmarked) Icons.Outlined.BookmarkRemove else Icons.Outlined.BookmarkBorder,
-     onClick={selectedPost=null;model.toggleBookmark(post.bookmarkKey)})
+     onClick={onDismiss();model.toggleBookmark(post.bookmarkKey)})
     LucentRow("复制正文", icon=Icons.Outlined.ContentCopy, onClick={
      val clipboard=context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
      clipboard.setPrimaryClip(android.content.ClipData.newPlainText(title,post.body))
-     selectedPost=null
+     onDismiss()
      android.widget.Toast.makeText(context,"正文已复制",android.widget.Toast.LENGTH_SHORT).show()
     })
-    LucentRow("分享", icon=Icons.Outlined.Share, onClick={selectedPost=null;share(post)})
+    LucentRow("分享", icon=Icons.Outlined.Share, onClick={onDismiss();sharePost(context, model, post)})
    }
   }
- }
 }

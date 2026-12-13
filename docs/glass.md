@@ -29,3 +29,9 @@ API33+ 沿用 Kyant Backdrop；旧版本沿用 QWEA GLES；`NavigationGlassChoic
 参数及 shader 以来源文件为准。0.1.0 自行增加的0.78底层与0.86透镜不透明度下限已移除，不能再当成 Review 标准。
 
 模拟器截图只能验证布局及当前软件渲染结果。GLES资源释放、触感强度、真实GPU折射及持续帧耗时仍需要实体设备验证。
+
+## 文章操作与评论排序
+
+在同一页的 BackdropHost 内使用 LucentPostActionSheet 与 LucentPostDropdownMenu。Demo 时间线卡片和文章详情都可点「更多」，评论区可在最新和最早之间切换。两种菜单跟随液态玻璃设置，关闭时或没有背景层时使用实色，独立于是否展示悬浮底栏。
+
+材质参考 Lucent Player，弹窗坐标和面板结构沿用 Review 的修正。经典玻璃使用 6dp 模糊和 56% 黑白底色，通透磨砂使用 2dp 模糊和 76% 底色。Android 13 起使用 24dp 透镜和 35% 高光。菜单与页面统一按屏幕坐标取样，面板的背景、拖柄、文字和底部留白一起移动，禁止把玻璃附到 ModalBottomSheet 外层。点击遮罩或返回关闭，菜单动作留给调用方。验证时检查独立窗口中的文字像素和实际点击。

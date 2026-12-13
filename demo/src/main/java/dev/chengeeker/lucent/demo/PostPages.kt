@@ -9,6 +9,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.BookmarkRemove
 import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.SwapVert
+import dev.chengeeker.lucent.review.hapticClick
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material3.*
@@ -117,12 +120,15 @@ internal fun ArticlePage(
     var target by remember { mutableStateOf<DemoComment?>(null) }
     val stored = model.commentsFor(post.id)
     val blocked = model.filterWords()
-    val visibleSeeds = List(minOf(post.seedComments, limit)) { index ->
+    var newestFirst by rememberSaveable(post.id) { mutableStateOf(true) }
+    val visibleSeeds = List(minOf(post.seedComments, limit)) { offset ->
+        val index = if (newestFirst) offset else post.seedComments - 1 - offset
         DemoComment("seed-$index", "读者 ${index + 1}", if (sample)
             "评论也应进入磨砂背景采样，滚到顶栏时不会露出清晰原字。"
         else "关于「${post.title}」的本地示例评论。")
     }
-    val comments = (stored.asReversed().filter { it.parent == null } + visibleSeeds)
+    val local = stored.filter { it.parent == null }
+    val comments = (if (newestFirst) local.asReversed() + visibleSeeds else visibleSeeds + local)
         .filter { comment -> blocked.none { comment.body.contains(it, true) } }
     LaunchedEffect(post.id, jumpToComments) {
         model.recordVisit(post.bookmarkKey)
@@ -163,7 +169,22 @@ internal fun ArticlePage(
             item {
                 Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("评论 ${post.seedComments + stored.size}", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-                    LucentAction("写评论", { compose(null) }, primary = false)
+                    Box {
+                    var sorting by remember { mutableStateOf(false) }
+                    IconButton(onClick = hapticClick { sorting = true }) {
+                        Icon(Icons.Rounded.SwapVert, "评论排序")
+                    }
+                    LucentPostDropdownMenu(sorting, { sorting = false }) {
+                        listOf(true to "最新在前", false to "最早在前").forEach { (value, label) ->
+                            DropdownMenuItem(
+                                text = { Text(label) },
+                                trailingIcon = { if (newestFirst == value) Icon(Icons.Rounded.Check, "已选中") },
+                                onClick = hapticClick { newestFirst = value; sorting = false },
+                            )
+                        }
+                    }
+                }
+                LucentAction("写评论", { compose(null) }, primary = false)
                 }
             }
             if (comments.isEmpty()) item { LucentEmpty("暂无可见评论", "可以写下第一条评论。") }

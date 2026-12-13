@@ -21,11 +21,18 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
 
-class ReviewBackdrop(val layer: GraphicsLayer) { var origin = Offset.Zero; var revision = 0L }
+class ReviewBackdrop(val layer: GraphicsLayer) {
+    var origin = Offset.Zero
+    var revision = 0L
+    internal var coordinates: androidx.compose.ui.layout.LayoutCoordinates? = null
+}
 val LocalBackdrop = staticCompositionLocalOf<ReviewBackdrop?> { null }
 val LocalContentTop = staticCompositionLocalOf { 0.dp }
 
-fun Modifier.recordBackdrop(backdrop: ReviewBackdrop) = onGloballyPositioned { backdrop.origin = it.positionInRoot() }.drawWithContent {
+fun Modifier.recordBackdrop(backdrop: ReviewBackdrop) = onGloballyPositioned {
+    backdrop.coordinates = it
+    backdrop.origin = it.positionInRoot()
+}.drawWithContent {
     backdrop.layer.record { this@drawWithContent.drawContent() }
     backdrop.revision++
     drawLayer(backdrop.layer)
