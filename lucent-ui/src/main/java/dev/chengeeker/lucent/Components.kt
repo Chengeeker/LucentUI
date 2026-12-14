@@ -101,7 +101,8 @@ fun LucentHeaderSurface(
     val style = LocalLucentStyle.current
     val surface = if (glass && style.glass && android.os.Build.VERSION.SDK_INT >= 33) {
         Modifier.glassHeaderBackdrop(background, style.translucent)
-    } else Modifier.frostedBackdrop(background, showBorder = false)
+    } else Modifier.frostedBackdrop(background,
+        blur = if (glass) style.activeGlass?.blur?.dp ?: 20.dp else 20.dp, showBorder = false)
     Column(modifier.fillMaxWidth().then(surface), content = content)
 }
 

@@ -2,7 +2,7 @@ name: Build Android Demo
 
 on:
   push:
-    branches: [main, codex/demo-detail-immersion-20261208, codex/preview-lucent-headers, codex/preview-lucent-menus]
+    branches: [main, codex/demo-detail-immersion-20261208, codex/preview-lucent-headers, codex/preview-lucent-menus, codex/preview-custom-glass]
   workflow_dispatch:
 
 permissions:
@@ -27,11 +27,11 @@ jobs:
       - name: Build and lint the ARM64 Demo
         env:
           JAVA_TOOL_OPTIONS: -Drobolectric.dependency.repo.url=https://repo.maven.apache.org/maven2
-        run: bash ./gradlew --no-daemon :demo:lintVitalRelease :demo:assembleRelease :lucent-ui:testDebugUnitTest --tests '*LazyGallerySyncTest' --tests '*GalleryPlaybackCandidateTest' --tests '*StickyHeaderTest' --tests '*PostMenuGlassTest' --tests '*FeedPrefetchTest' --tests '*FeedTailTest'
+        run: bash ./gradlew --no-daemon :demo:lintVitalRelease :demo:assembleRelease :lucent-ui:testDebugUnitTest --tests '*LazyGallerySyncTest' --tests '*GalleryPlaybackCandidateTest' --tests '*StickyHeaderTest' --tests '*PostMenuGlassTest' --tests '*FeedPrefetchTest' --tests '*FeedTailTest' --tests '*CustomOpticsTest' :demo:testDebugUnitTest --tests '*CustomGlassSettingsTest'
       - name: Show failed test details
         if: failure()
         run: |
-          for report in lucent-ui/build/test-results/testDebugUnitTest/TEST-*.xml; do
+          for report in demo/build/test-results/testDebugUnitTest/TEST-*.xml lucent-ui/build/test-results/testDebugUnitTest/TEST-*.xml; do
             if [ -f "$report" ]; then sed -n '/<failure /,/<\/failure>/p' "$report"; fi
           done
       - name: Verify and stage the unsigned APK

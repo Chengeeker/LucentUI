@@ -21,6 +21,8 @@ import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import dev.chengeeker.lucent.LocalLucentStyle
+import dev.chengeeker.lucent.lucentGlassLens
 import kotlin.math.abs
 
 @RequiresApi(33)
@@ -62,6 +64,10 @@ fun configureGlass(shader: RuntimeShader, size: androidx.compose.ui.geometry.Siz
 fun Modifier.liquidBackdrop(tint: Color, indicator: Boolean = false, pressed: Float = 0f,
     blur: Dp = if (indicator) 0.dp else 2.dp, opacity: Float = 1f, source: ReviewBackdrop? = LocalBackdrop.current,
     button: Boolean = false, plainButton: Boolean = false): Modifier {
+    val custom = LocalLucentStyle.current.activeGlass
+    if (custom != null && button && source != null) {
+        return lucentGlassLens(custom, RoundedCornerShape(50), tint.copy(alpha = tint.alpha * opacity), source)
+    }
     val context = LocalContext.current
     val shader = remember { if (Build.VERSION.SDK_INT >= 33) runCatching { glassShader(context) }.getOrNull() else null }
     if (shader == null) return clip(RoundedCornerShape(50)).frostedBackdrop(tint.copy(alpha = tint.alpha * opacity), panel = true, blur = blur, panelAlpha = tint.alpha * opacity)

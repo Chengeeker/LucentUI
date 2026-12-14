@@ -74,6 +74,7 @@ private val extraRoutes = listOf(
     DemoRoute("refresh", "屏幕帧率设置", "刷新率"),
 )
 internal val searchableRoutes = settingRoutes + patternRoutes + extraRoutes
+internal const val CustomGlassRoute = "customGlass"
 internal val specChapters = linkedMapOf(
     "foundations" to "基础与设计变量", "glass" to "玻璃与背景采样",
     "components" to "组件与状态", "motion" to "手势与动画", "media" to "媒体浏览",
@@ -90,7 +91,8 @@ val LocalDemoContentTop = staticCompositionLocalOf { 0.dp }
  var group by rememberSaveable { mutableStateOf(FeedGroup.Latest) }
  val feedList = rememberLucentListState()
  fun open(name: String) {
-  check(name.substringBefore(':') == "comments" || searchableRoutes.any { it.id == name.substringBefore(':') }) { "Unknown route: $name" }
+  if (name == CustomGlassRoute && !model.bool("glass")) return
+  check(name == CustomGlassRoute || name.substringBefore(':') == "comments" || searchableRoutes.any { it.id == name.substringBefore(':') }) { "Unknown route: $name" }
   if (routes.last().name != name) routes.add(ReviewRoute(nextKey++, name))
  }
  fun back(){if(routes.size>1)routes.removeAt(routes.lastIndex)}
@@ -167,6 +169,10 @@ val LocalDemoContentTop = staticCompositionLocalOf { 0.dp }
    SearchPage(::back, ::open)
    return@PageStack
   }
+  if (screen == CustomGlassRoute) {
+   CustomGlassPage(model, ::back)
+   return@PageStack
+  }
   val root=screen=="root"
   val readingPage = screen == "article" || screen == "comments"
   val post = if (readingPage) model.findPost(target) else null
@@ -227,7 +233,7 @@ val LocalDemoContentTop = staticCompositionLocalOf { 0.dp }
      "appearance"->ReviewAppearance(model,::open)
      "icons","refresh"->DevicePreviewSettings(route.name,model)
      "controls"->ComponentsPage(model,::open)
-     "glass"->GlassLab(model)
+     "glass"->GlassLab(model,::open)
      "cache"->SettingsPage("cache",model,::open)
      "reading","media","storage","webdav","local","notifications","network","privacy","account"->SettingsPage(route.name,model,::open)
      else->PatternPage(route.name,model,::open)

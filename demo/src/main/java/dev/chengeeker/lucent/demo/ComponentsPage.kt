@@ -202,7 +202,7 @@ fun ComponentsPage(model: DemoModel, open: (String) -> Unit) {
 }
 
 @Composable
-fun GlassLab(model: DemoModel) {
+fun GlassLab(model: DemoModel, open: (String) -> Unit) {
     var selected by remember { mutableIntStateOf(0) }
     PageList(bottom = 24) {
         item {
@@ -242,8 +242,8 @@ fun GlassLab(model: DemoModel) {
         }
         item {
             LucentSection("玻璃层级") {
-                LucentToggle("光学效果", model.bool("glass"), { model.set("glass", it) })
-                LucentToggle("通透底栏", model.bool("translucent"), { model.set("translucent", it) })
+                LucentToggle("使用液态玻璃效果", model.bool("glass"), { model.set("glass", it) })
+                DemoGlassChoice(model, open)
                 LucentRow("兼容性", "Android 13+：Backdrop；Android 8–12：GLES 底栏。磨砂顶栏保留旧系统采样。")
             }
         }

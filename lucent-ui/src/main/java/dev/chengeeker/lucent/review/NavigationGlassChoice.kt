@@ -28,16 +28,34 @@ import androidx.compose.ui.unit.*
 import androidx.compose.ui.window.DialogWindowProvider
 import dev.chengeeker.lucent.R
 
-// One reference implementation in all ten apps; host settings supply only scale, color and persistence.
-@OptIn(ExperimentalMaterial3Api::class)
+// Keep the two-preset API available to hosts without a custom editor.
 @Composable
 fun NavigationGlassChoice(
     translucent: Boolean,
     fontScale: Float = LocalDensity.current.fontScale,
     hapticsEnabled: Boolean = true,
     onSelect: (Boolean) -> Unit,
+) = NavigationGlassChoice(
+    translucent, false, null, fontScale = fontScale, hapticsEnabled = hapticsEnabled,
+) { preset, close -> onSelect(preset); close() }
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun NavigationGlassChoice(
+    translucent: Boolean,
+    customSelected: Boolean,
+    onCustomize: ((close: () -> Unit) -> Unit)?,
+    presets: Map<String, String> = emptyMap(),
+    selectedPreset: String? = null,
+    onSelectPreset: ((name: String, close: () -> Unit) -> Unit)? = null,
+    fontScale: Float = LocalDensity.current.fontScale,
+    hapticsEnabled: Boolean = true,
+    onSelect: (translucent: Boolean, close: () -> Unit) -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
+    val close = { open = false }
+    val custom = customSelected && onCustomize != null
+    val activeName = selectedPreset?.takeIf { custom && it in presets && onSelectPreset != null }
     val view = LocalView.current
     val density = LocalDensity.current
     val context = LocalContext.current
@@ -79,7 +97,7 @@ fun NavigationGlassChoice(
                 Spacer(Modifier.width(16.dp))
                 Column(Modifier.weight(1f)) {
                     GlassChoiceText("液态玻璃样式", style = typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
-                    GlassChoiceText(if (translucent) "经典玻璃" else "通透磨砂", style = typography.bodyMedium,
+                    GlassChoiceText(activeName ?: if (custom) "自定义" else if (translucent) "经典玻璃" else "通透磨砂", style = typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Spacer(Modifier.width(16.dp))
@@ -98,20 +116,24 @@ fun NavigationGlassChoice(
                 },
                 text = {
                     Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState()).selectableGroup()) {
-                        listOf(false, true).forEach { clear ->
-                            Row(Modifier.testTag("glass-choice-row-$clear").fillMaxWidth().heightIn(min = 72.dp)
-                                .selectable(selected = translucent == clear, role = Role.RadioButton,
-                                    interactionSource = remember { MutableInteractionSource() }, indication = null,
-                                    onClick = { feedback(); onSelect(clear); open = false })
-                                .padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    GlassChoiceText(if (clear) "经典玻璃" else "通透磨砂", style = typography.titleMedium,
-                                        color = MaterialTheme.colorScheme.onSurface)
-                                    GlassChoiceText(if (clear) "更多背景透出，对比度更低" else "底色更厚实，可读性更高",
-                                        style = typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        GlassChoiceRow("false", "通透磨砂", "底色更厚实，可读性更高", !custom && !translucent) {
+                            feedback(); onSelect(false, close)
+                        }
+                        GlassChoiceRow("true", "经典玻璃", "更多背景透出，对比度更低", !custom && translucent) {
+                            feedback(); onSelect(true, close)
+                        }
+                        if (onCustomize != null) {
+                            GlassChoiceRow("custom", "自定义", "调整折射、色散、模糊和高光", custom && activeName == null) {
+                                feedback(); onCustomize(close)
+                            }
+                        }
+                        if (presets.isNotEmpty() && onSelectPreset != null) {
+                            GlassChoiceText("我的方案", Modifier.padding(top = 16.dp, bottom = 4.dp),
+                                style = typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                            presets.entries.forEachIndexed { index, (name, summary) ->
+                                GlassChoiceRow("preset-$index", name, summary, activeName == name) {
+                                    feedback(); onSelectPreset(name, close)
                                 }
-                                Spacer(Modifier.width(16.dp))
-                                RadioButton(translucent == clear, null, modifier = Modifier.testTag("glass-choice-radio-$clear"))
                             }
                         }
                     }
@@ -119,6 +141,21 @@ fun NavigationGlassChoice(
                 confirmButton = { GlassChoiceTextButton(onClick = { feedback(); open = false }) { GlassChoiceText("取消") } },
             )
         }
+    }
+}
+
+@Composable
+private fun GlassChoiceRow(tag: String, title: String, summary: String, selected: Boolean, onClick: () -> Unit) {
+    Row(Modifier.testTag("glass-choice-row-$tag").fillMaxWidth().heightIn(min = 72.dp)
+        .selectable(selected = selected, role = Role.RadioButton,
+            interactionSource = remember { MutableInteractionSource() }, indication = null, onClick = onClick)
+        .padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            GlassChoiceText(title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onSurface)
+            GlassChoiceText(summary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        Spacer(Modifier.width(16.dp))
+        RadioButton(selected, null, modifier = Modifier.testTag("glass-choice-radio-$tag"))
     }
 }
 

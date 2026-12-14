@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.35+37
+
+- Adjust refraction, dispersion, blur and highlights on a movable lens in the Android Demo.
+- Save named glass presets and switch between them from the existing style picker.
+- Apply custom optics to headers, floating navigation, gallery controls and post menus.
+
 ## 0.2.27+29
 
 - Match page and header colors in both dark modes and remove the outline highlight from full-width glass.

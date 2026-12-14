@@ -8,6 +8,7 @@ import android.util.Base64
 import androidx.compose.runtime.*
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import dev.chengeeker.lucent.LucentGlass
 import dev.chengeeker.lucent.LucentStyle
 import dev.chengeeker.lucent.demo.*
 import org.json.JSONArray
@@ -41,6 +42,9 @@ object DemoDefaults {
             "floating" to true,
             "glass" to false,
             "translucent" to false,
+            "customGlass" to false,
+            "glassPresetName" to "",
+            "glassPresets" to emptyList<GlassPreset>(),
             "motion" to true,
             "feedImmersion" to true,
             "predictiveBack" to false,
@@ -86,7 +90,7 @@ object DemoDefaults {
             "imageRound" to true,
             "relativeTime" to true,
             "browser" to true,
-        )
+        ).apply { putAll(LucentGlass().fields()) }
 
     fun fresh() = JSONObject(values)
 
@@ -100,6 +104,7 @@ object DemoDefaults {
                 when (expected) {
                     is Boolean -> v is Boolean
                     is Number -> v is Number
+                    is List<*> -> v is JSONArray
                     else -> v is String && (v as String).length <= 32_000
                 }
             ) {
@@ -107,6 +112,10 @@ object DemoDefaults {
             }
             out.put(key, v)
         }
+        out.validatedGlassSettings()
+        val presets = out.glassPresets()
+        val selected = out.getString("glassPresetName")
+        require(selected.isEmpty() || (out.getBoolean("customGlass") && presets.any { it.name == selected }))
         require(out.getDouble("font").isFinite() && out.getDouble("font") in .85..1.5)
         require(out.getInt("weight") in -3..3 && out.getInt("seed") in 0..7)
         require(out.getString("mode") in setOf("system", "light", "dark"))
@@ -338,6 +347,51 @@ class DemoModel(app: Application) : AndroidViewModel(app) {
             .getJSONObject("settings")
             .optDouble(key, (DemoDefaults.values[key] as? Number)?.toDouble() ?: 0.0)
 
+    fun glassSettings(): LucentGlass = document.getJSONObject("settings").glassSettings()
+
+    fun saveCustomGlass(value: LucentGlass) =
+        saveSettings(value.fields() + ("customGlass" to true))
+
+    private val savedGlass by derivedStateOf { document.getJSONObject("settings").glassPresets() }
+    fun glassPresets(): List<GlassPreset> = savedGlass
+
+    fun editingGlassPreset(): GlassPreset? {
+        val name = str("glassPresetName")
+        return if (name.isEmpty()) null else glassPresets().firstOrNull { it.name == name }
+    }
+
+    fun activeGlassPreset(): GlassPreset? =
+        editingGlassPreset()?.takeIf { bool("customGlass") && it.glass == glassSettings() }
+
+    // Read and change the current document under the same lock as every other settings write.
+    private fun editGlass(onSaved: () -> Unit, edit: JSONObject.() -> Unit) =
+        updateDocument({ if (it) onSaved() }) { it.getJSONObject("settings").edit() }
+
+    fun storeGlassPreset(name: String, value: LucentGlass, onSaved: () -> Unit) = editGlass(onSaved) {
+        val preset = GlassPreset(name.trim(), value)
+        val items = this.glassPresets().toMutableList()
+        val index = items.indexOfFirst { it.name == preset.name }
+        if (index >= 0) items[index] = preset else items.add(preset)
+        put("glassPresets", items.toGlassArray())
+        applyPreset(preset)
+    }
+
+    fun applyGlassPreset(name: String, onSaved: () -> Unit) = editGlass(onSaved) {
+        applyPreset(this.glassPresets().first { it.name == name })
+    }
+
+    fun selectGlassStyle(translucent: Boolean, onSaved: () -> Unit) = saveSettings(
+        mapOf("customGlass" to false, "glassPresetName" to "", "translucent" to translucent), onSaved,
+    )
+
+    fun disableGlassPreset(onSaved: () -> Unit) =
+        saveSettings(mapOf("customGlass" to false, "glassPresetName" to ""), onSaved)
+
+    fun removeGlassPreset(name: String, onSaved: () -> Unit) = editGlass(onSaved) {
+        put("glassPresets", this.glassPresets().filterNot { it.name == name }.toGlassArray())
+        if (optString("glassPresetName") == name) put("glassPresetName", "")
+    }
+
     fun style() =
         LucentStyle(
             str("mode"),
@@ -352,6 +406,7 @@ class DemoModel(app: Application) : AndroidViewModel(app) {
             bool("haptics"),
             customWeight = bool("weightCustom"),
             floating = bool("floating"),
+            customGlass = if (bool("glass") && bool("customGlass")) glassSettings() else null,
         )
 
     fun isBookmarked(title: String) = title in str("bookmarks").lineSequence()

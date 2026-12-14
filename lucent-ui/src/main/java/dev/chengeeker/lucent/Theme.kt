@@ -43,7 +43,24 @@ data class LucentStyle(
     val haptics: Boolean = true,
     val customWeight: Boolean = false,
     val floating: Boolean = true,
-)
+    val customGlass: LucentGlass? = null,
+) {
+    val activeGlass: LucentGlass? get() = if (glass) customGlass else null
+}
+
+/** Optics shared by the lens preview and the app. Blur is measured in logical pixels. */
+@Immutable
+data class LucentGlass(
+    val refraction: Int = 100,
+    val dispersion: Int = 63,
+    val blur: Float = 0f,
+    val highlight: Int = 100,
+) {
+    init {
+        require(refraction in 0..145 && dispersion in 0..250 && highlight in 0..200)
+        require(blur in 0f..24f && (blur * 2f) % 1f == 0f)
+    }
+}
 
 val LocalLucentStyle = staticCompositionLocalOf { LucentStyle() }
 

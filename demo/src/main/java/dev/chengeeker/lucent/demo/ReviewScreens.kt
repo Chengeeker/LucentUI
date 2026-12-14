@@ -19,6 +19,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import coil.compose.AsyncImage
 import dev.chengeeker.lucent.*
+import dev.chengeeker.lucent.review.NavigationGlassChoice
 import dev.chengeeker.lucent.review.SettingsCard
 import dev.chengeeker.lucent.review.SettingsSection
 import dev.chengeeker.lucent.review.SettingsTile
@@ -61,6 +62,25 @@ fun ReviewSettingsRoot(model:DemoModel,open:(String)->Unit,embedded:Boolean=fals
  modifier=Modifier.reviewToggleable(value=value,change=change).padding(vertical=3.dp))
 }
 @Composable
+internal fun DemoGlassChoice(model: DemoModel, open: (String) -> Unit) {
+ if (!model.bool("glass")) return
+ val custom = model.bool("customGlass")
+ NavigationGlassChoice(
+  translucent = model.bool("translucent"),
+  customSelected = custom,
+  hapticsEnabled = model.bool("haptics"),
+  presets = model.glassPresets().associate { it.name to it.summary },
+  selectedPreset = model.activeGlassPreset()?.name,
+  onSelectPreset = model::applyGlassPreset,
+  onCustomize = { close ->
+   val edit = { close(); open(CustomGlassRoute) }
+   if (custom) edit() else model.set("customGlass", true, edit)
+  },
+  onSelect = model::selectGlassStyle,
+ )
+}
+
+@Composable
 fun ReviewAppearance(model:DemoModel,open:(String)->Unit) {
  val modes=listOf("system","light","dark")
  Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start=16.dp,end=16.dp,top=LocalDemoContentTop.current+12.dp,bottom=24.dp)) {
@@ -74,8 +94,8 @@ fun ReviewAppearance(model:DemoModel,open:(String)->Unit) {
   Spacer(Modifier.height(16.dp))
   SettingsSection("底部导航") {ReferenceToggle("使用悬浮底栏","居中显示悬浮式导航栏",Icons.Outlined.Dock,model.bool("floating")){model.set("floating",it)}}
   SettingsSection("显示效果") {
-   ReferenceToggle("使用液态玻璃效果","适用于顶栏、动态菜单、评论排序和悬浮底栏",Icons.Outlined.BlurOn,model.bool("glass")){model.set("glass",it)}
-   if(model.bool("glass")) dev.chengeeker.lucent.review.NavigationGlassChoice(model.bool("translucent"),hapticsEnabled=model.bool("haptics")){model.set("translucent",it)}
+   ReferenceToggle("使用液态玻璃效果","适用于顶栏、悬浮底栏、图库按钮和菜单",Icons.Outlined.BlurOn,model.bool("glass")){model.set("glass",it)}
+   DemoGlassChoice(model,open)
   }
   SettingsSection("应用图标") {LucentRow("自定义应用图标",model.str("icon"),Icons.Outlined.AppShortcut,onClick={open("icons")})}
   SettingsSection("屏幕显示") {LucentRow("屏幕帧率设置",model.str("refresh"),Icons.Outlined.Speed,onClick={open("refresh")})}
