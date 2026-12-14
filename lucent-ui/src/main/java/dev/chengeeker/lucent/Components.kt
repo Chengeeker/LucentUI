@@ -103,7 +103,7 @@ fun LucentHeaderSurface(
         Modifier.glassHeaderBackdrop(background, style.translucent)
     } else Modifier.frostedBackdrop(background,
         blur = if (glass) style.activeGlass?.blur?.dp ?: 20.dp else 20.dp, showBorder = false)
-    Column(modifier.fillMaxWidth().then(surface), content = content)
+    Column(modifier.fillMaxWidth().galleryHeader().then(surface), content = content)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

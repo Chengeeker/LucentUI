@@ -1,6 +1,9 @@
 package dev.chengeeker.lucent.review
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -19,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.junit.Assert.assertTrue
+import androidx.compose.ui.geometry.Rect
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
@@ -30,7 +34,62 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class LazyGallerySyncTest {
+
+    @Test fun partiallyCoveredSourceKeepsItsCropAndClipsTheLandingAndReopenArea() {
+        val bounds = Rect(30f, -20f, 230f, 180f)
+        val inWindow = Rect(30f, 0f, 230f, 180f)
+        val bar = Rect(0f, 0f, 400f, 96f)
+        val a = checkNotNull(galleryAnchor(bounds, inWindow, bar))
+        assertEquals(bounds, a.bounds)
+        assertEquals(Rect(30f, 96f, 230f, 180f), a.visible)
+        assertEquals(116f, a.retainedHeight, 0f)
+        val full = Rect(0f, 0f, 400f, 800f)
+        assertEquals(a.visible, a.clipTo(full, 0f))
+        assertEquals(96f, a.clipTo(full, .25f).top, 0f)
+        assertEquals(96f, a.clipTo(full, .5f).top, 0f)
+        assertEquals(48f, a.clipTo(full, .75f).top, .001f)
+        assertEquals(full, a.clipTo(full, 1f))
+        val landscape = Rect(0f, 200f, 400f, 500f)
+        assertEquals(96f, a.clipTo(landscape, .2f).top, .001f)
+        assertEquals(150f, a.clipTo(landscape, .75f).top, .001f)
+    }
+
+    @Test fun hiddenMovedOrDetachedHeadersAndFullyCoveredSourcesUseSafeFallbacks() {
+        val b = Rect(20f, 80f, 200f, 200f)
+        fun header(end: Float) = Rect(0f, 0f, 400f, end)
+        assertNull(galleryAnchor(b, b, header(200f)))
+        assertNull(galleryAnchor(b, Rect.Zero, header(80f)))
+        assertEquals(1f, galleryAnchor(b, b, header(199f))!!.visible.height, 0f)
+        assertEquals(20f, galleryAnchor(b, b, header(100f))!!.retainedHeight, 0f)
+        val original = GalleryAnchor(b, b)
+        assertEquals(original, galleryAnchor(b, b, null))
+        assertEquals(original, galleryAnchor(b, b, header(80f)))
+        assertEquals(original, galleryAnchor(b, b, Rect(250f, 0f, 400f, 150f)))
+        assertEquals(original, galleryAnchor(b, b, Rect.Zero))
+    }
+
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+
+    @Test fun gallerySourceTracksTheMovingHeaderWithinItsOwnHost() {
+        val source = GalleryOrigin(0.dp)
+        val shift = androidx.compose.runtime.mutableIntStateOf(0)
+        compose.setContent {
+            dev.chengeeker.lucent.BackdropHost(overlay = {
+                Box(Modifier.offset(y = shift.intValue.dp).galleryHeader().size(120.dp, 80.dp))
+            }) {
+                Box(Modifier.offset(y = 20.dp).size(100.dp).gallerySource(source))
+            }
+        }
+        fun retained(ratio: Float) = compose.runOnIdle {
+            val a = checkNotNull(source.anchor())
+            assertEquals(a.bounds.height * ratio, a.retainedHeight, 1.5f)
+        }
+        retained(.6f)
+        compose.runOnIdle { shift.intValue = -30 }
+        retained(.3f)
+        compose.runOnIdle { shift.intValue = -80 }
+        retained(0f)
+    }
 
     @Test fun thumbnailsMoveDuringPartialMainPageScroll() {
         lateinit var pager: PagerState

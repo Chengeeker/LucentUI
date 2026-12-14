@@ -22,6 +22,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
 
 class ReviewBackdrop(val layer: GraphicsLayer) {
+    internal var galleryHeader: androidx.compose.ui.layout.LayoutCoordinates? = null
     var origin = Offset.Zero
     var revision = 0L
     internal var coordinates: androidx.compose.ui.layout.LayoutCoordinates? = null

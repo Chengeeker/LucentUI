@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.37+39
+
+- Keep gallery returns behind the visible header and preserve the thumbnail under translucent glass.
+- Restore the earlier feed prefetch behavior while keeping custom glass and named presets.
+
 ## 0.2.36+38
 
 - Adjust refraction, dispersion, blur and highlights on a movable lens in the Android Demo.
