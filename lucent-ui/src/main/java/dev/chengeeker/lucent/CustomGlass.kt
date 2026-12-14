@@ -9,6 +9,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.unit.dp
@@ -40,13 +42,19 @@ fun Modifier.lucentGlassLens(
     )
 }
 
+internal fun Size.hasLensBounds() =
+    isSpecified && width.isFinite() && height.isFinite() && width > 0f && height > 0f
+
 @RequiresApi(33)
 internal fun BackdropEffectScope.customOptics(
     glass: LucentGlass, header: Boolean = false, water: Float? = null,
 ) {
+    // Backdrop may ask for effects before the first draw (e.g. a restored floating bar).
+    // Percentage corner sizes cannot be resolved until it supplies a measured size.
+    if (!size.hasLensBounds()) return
     // The pressed droplet already sees the filtered bar. Keep its labels sharp.
     if (water == null && glass.blur > 0f) blur(glass.blur.dp.toPx())
-    if (size.minDimension <= 0f || glass.refraction == 0 && glass.highlight == 0) return
+    if (glass.refraction == 0 && glass.highlight == 0) return
     val shader = obtainRuntimeShader("LucentCustomLens", CUSTOM_LENS_SHADER)
     val bounds = (shape.createOutline(size, layoutDirection, this) as? Outline.Rounded)?.roundRect
     val top = bounds?.topLeftCornerRadius?.x ?: 0f

@@ -1,6 +1,7 @@
 package dev.chengeeker.lucent
 
 import android.graphics.*
+import androidx.compose.ui.geometry.Size
 import org.junit.Assert.*
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -60,6 +61,14 @@ class CustomOpticsTest {
         }
         assertTrue(Color.red(header.getPixel(56, 8)) > 16)
         assertTrue(Color.red(header.getPixel(56, 103)) < 206)
+    }
+
+    @Test fun restoredPillWaitsForFiniteDimensionsBeforeResolvingPercentageCorners() {
+        assertFalse(Size.Unspecified.hasLensBounds())
+        assertFalse(Size.Zero.hasLensBounds())
+        assertFalse(Size(Float.NaN, 56f).hasLensBounds())
+        assertFalse(Size(240f, Float.POSITIVE_INFINITY).hasLensBounds())
+        assertTrue(Size(240f, 56f).hasLensBounds())
     }
 
     @Test fun settingsRespectSliderBoundsAndHalfPixelSteps() {
