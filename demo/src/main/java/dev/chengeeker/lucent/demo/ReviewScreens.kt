@@ -243,11 +243,11 @@ private fun BoxScope.TimelineMediaBadge(text: String) {
 }
 @Composable
 fun ReviewFeed(model: DemoModel, group: FeedGroup, list: LazyListState, open: (String) -> Unit, modifier: Modifier = Modifier) {
- var refresh by remember {mutableStateOf(false)}
+ var refresh by remember(group) {mutableStateOf(false)}
  var selectedPost by remember { mutableStateOf<DemoPost?>(null) }
  val context = androidx.compose.ui.platform.LocalContext.current
- LaunchedEffect(refresh){if(refresh){kotlinx.coroutines.delay(500);refresh=false}}
- LucentRefresh(refresh, { refresh = true }, topInset = LocalDemoContentTop.current) {
+ LaunchedEffect(group, refresh){if(refresh){kotlinx.coroutines.delay(500);refresh=false}}
+ LucentRefresh(refresh, { refresh = true }, topInset = LocalDemoContentTop.current, resetKey = group) {
   val blocked = model.filterWords()
   val posts = model.posts.filter { group.matches(it) && blocked.none { word -> it.body.contains(word, true) } }
   LazyColumn(modifier.fillMaxSize().smoothFeedTail(list), state = list, contentPadding = PaddingValues(top = LocalDemoContentTop.current + 4.dp, bottom = 104.dp)) {
