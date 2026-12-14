@@ -10,7 +10,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -28,10 +27,14 @@ fun GalleryThumbnail(media: GalleryMedia, source: GalleryOrigin, modifier: Modif
     val request = remember(context, media.url) {
         ImageRequest.Builder(context).data(media.url).allowHardware(false).build()
     }
+    val corners = RoundedCornerShape(source.radius)
     Box(modifier.onGloballyPositioned { source.coordinates = it }
-        .clip(RoundedCornerShape(source.radius))
-        // Hide only the drawing; the source must still consume taps during a fast return/reopen.
-        .graphicsLayer { alpha = if (source.covered) 0f else 1f }
+        // Keep the source mounted and use the same layer for clipping and flight visibility.
+        .graphicsLayer {
+            shape = corners
+            clip = true
+            alpha = if (source.covered) 0f else 1f
+        }
         .lucentClick(onClick = onClick)) {
         AsyncImage(request, media.description, Modifier.fillMaxSize(),
             contentScale = if (source.crop) ContentScale.Crop else ContentScale.Fit,
