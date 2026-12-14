@@ -230,7 +230,7 @@ fun ReviewFeed(model: DemoModel, group: FeedGroup, list: LazyListState, open: (S
  LucentRefresh(refresh,{refresh=true}) {
   val blocked = model.filterWords()
   val posts = model.posts.filter { group.matches(it) && blocked.none { word -> it.body.contains(word, true) } }
-  LazyColumn(modifier.fillMaxSize(), state = list, contentPadding = PaddingValues(top = LocalDemoContentTop.current + 4.dp, bottom = 104.dp)) {
+  LazyColumn(modifier.fillMaxSize().smoothFeedTail(list), state = list, contentPadding = PaddingValues(top = LocalDemoContentTop.current + 4.dp, bottom = 104.dp)) {
    if (posts.isEmpty()) item { LucentEmpty("没有符合条件的动态", "可以切换分组或修改屏蔽词。") }
    items(posts, key = { it.id }) { post ->
     ReferencePost(post, model, open, onShare = { sharePost(context, model, post) }, onMore = { selectedPost = post })

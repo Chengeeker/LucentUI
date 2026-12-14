@@ -154,7 +154,8 @@ internal fun BackdropNavigation(
         val mask = remember(pill) {
             Path().apply { addRoundRect(RoundRect(pill, CornerRadius(pill.height / 2))) }
         }
-        Box(Modifier.fillMaxSize().layerBackdrop(surface)) {
+        // Only the pressed lens samples the combined bar and its labels.
+        Box(Modifier.fillMaxSize().then(if (water) Modifier.layerBackdrop(surface) else Modifier)) {
             Box(
                 Modifier.offset(20.dp, 15.dp).size(barWidth, barHeight)
                     .drawBackdrop(
