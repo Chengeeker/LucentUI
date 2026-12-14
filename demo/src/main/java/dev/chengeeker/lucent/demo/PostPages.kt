@@ -138,7 +138,7 @@ internal fun ArticlePage(
         if (refreshing) { delay(500); limit = 10; refreshing = false }
     }
     fun compose(reply: DemoComment?) { target = reply; composerOpen = true }
-    LucentRefresh(refreshing, { refreshing = true }) {
+    LucentRefresh(refreshing, { refreshing = true }, topInset = LocalDemoContentTop.current) {
         LazyColumn(modifier.fillMaxSize().imePadding(), state = list,
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = LocalDemoContentTop.current + 12.dp, bottom = 24.dp)) {
             item {

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.40+42
+
+- Pull the feed or replies down to reveal refresh status below the toolbar. Background updates keep the list in place.
+
 ## 0.2.39+41
 
 - Keep gallery thumbnails and page headers in place when returning from a photo with the status bar hidden.
