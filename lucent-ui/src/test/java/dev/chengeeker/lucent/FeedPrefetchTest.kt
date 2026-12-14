@@ -5,6 +5,17 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class FeedPrefetchTest {
+    @Test fun delayDistantRowsUntilReachableFromEitherDirection() {
+        for (sign in listOf(-1f, 1f)) {
+            assertFalse(withinFeedPrefetchRange(sign * 5f, 900))
+            assertFalse(withinFeedPrefetchRange(sign * 16f, 193))
+            assertTrue(withinFeedPrefetchRange(sign * 16f, 192))
+            assertTrue(withinFeedPrefetchRange(sign * 150f, 1600))
+            assertTrue(withinFeedPrefetchRange(sign * 0.5f, 32))
+            assertTrue(withinFeedPrefetchRange(sign * 0.5f, -1))
+        }
+    }
+
     @Test fun bothDirectionsRetainFastAndNearEdgeWork() {
         for (sign in listOf(-1f, 1f)) {
             assertTrue(deferFeedPrefetch(sign * 0.6f, 200))

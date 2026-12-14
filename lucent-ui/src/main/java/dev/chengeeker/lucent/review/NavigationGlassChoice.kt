@@ -115,7 +115,9 @@ fun NavigationGlassChoice(
                     GlassChoiceText("液态玻璃样式", style = typography.headlineSmall)
                 },
                 text = {
-                    Column(Modifier.heightIn(max = 360.dp).verticalScroll(rememberScrollState()).selectableGroup()) {
+                    val limit = if (presets.isEmpty()) 360.dp else
+                        (configuration.screenHeightDp.dp - 240.dp).coerceIn(240.dp, 540.dp)
+                    Column(Modifier.heightIn(max = limit).verticalScroll(rememberScrollState()).selectableGroup()) {
                         GlassChoiceRow("false", "通透磨砂", "底色更厚实，可读性更高", !custom && !translucent) {
                             feedback(); onSelect(false, close)
                         }
@@ -123,7 +125,8 @@ fun NavigationGlassChoice(
                             feedback(); onSelect(true, close)
                         }
                         if (onCustomize != null) {
-                            GlassChoiceRow("custom", "自定义", "调整折射、色散、模糊和高光", custom && activeName == null) {
+                            val hint = if (presets.isEmpty()) "调整折射、色散、模糊和高光" else "调整参数或管理已存方案"
+                            GlassChoiceRow("custom", "自定义", hint, custom && activeName == null) {
                                 feedback(); onCustomize(close)
                             }
                         }

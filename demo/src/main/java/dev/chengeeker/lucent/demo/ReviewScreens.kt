@@ -10,6 +10,10 @@ import androidx.compose.material.icons.outlined.*
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.foundation.text.LocalBackgroundTextMeasurementExecutor
+import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
 import androidx.compose.ui.*
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -197,9 +201,7 @@ internal fun PostMedia(post: DemoPost, rounded: Boolean, detail: Boolean = false
                 @Composable
                 fun Cell(index: Int, modifier: Modifier) {
                     val item = visible[index]
-                    // The thumbnail already clips the image. Only sibling badges need a parent clip.
-                    val badge = item.gif || item.long || (!detail && index == 8 && media.size > 9)
-                    Box(if (badge) modifier.clip(RoundedCornerShape(radius)) else modifier) {
+                    Box(modifier.clip(RoundedCornerShape(radius))) {
                         GalleryThumbnail(item, origins.getValue(index), Modifier.fillMaxSize()) {
                             openGallery?.invoke(media, index, origins)
                         }
@@ -243,6 +245,14 @@ private fun BoxScope.TimelineMediaBadge(text: String) {
   Icon(icon,label,Modifier.size(18.dp),tint=color);Spacer(Modifier.width(5.dp));Text(if(count>0)count.toString() else label,fontSize=12.sp,color=color)
  }
 }
+// Compose can warm text metrics before measuring a prefetched card. Keep this speculative
+// work bounded and never run overflow on the UI thread. The worker expires while idle.
+private val feedTextWorker = ThreadPoolExecutor(
+    1, 1, 5L, TimeUnit.SECONDS, ArrayBlockingQueue<Runnable>(4),
+    { task -> Thread(task, "FeedText").apply { priority = Thread.NORM_PRIORITY - 1 } },
+    ThreadPoolExecutor.DiscardOldestPolicy(),
+).apply { allowCoreThreadTimeOut(true) }
+
 @Composable
 fun ReviewFeed(model: DemoModel, group: FeedGroup, list: LazyListState, open: (String) -> Unit, modifier: Modifier = Modifier) {
  var refresh by remember {mutableStateOf(false)}
@@ -252,10 +262,12 @@ fun ReviewFeed(model: DemoModel, group: FeedGroup, list: LazyListState, open: (S
  LucentRefresh(refresh,{refresh=true}) {
   val blocked = model.filterWords()
   val posts = model.posts.filter { group.matches(it) && blocked.none { word -> it.body.contains(word, true) } }
-  LazyColumn(modifier.fillMaxSize().smoothFeedTail(list), state = list, contentPadding = PaddingValues(top = LocalDemoContentTop.current + 4.dp, bottom = 104.dp)) {
-   if (posts.isEmpty()) item { LucentEmpty("没有符合条件的动态", "可以切换分组或修改屏蔽词。") }
-   items(posts, key = { it.id }, contentType = { it.kind }) { post ->
-    ReferencePost(post, model, open, onShare = { sharePost(context, model, post) }, onMore = { selectedPost = post })
+  CompositionLocalProvider(LocalBackgroundTextMeasurementExecutor provides feedTextWorker) {
+   LazyColumn(modifier.fillMaxSize().smoothFeedTail(list), state = list, contentPadding = PaddingValues(top = LocalDemoContentTop.current + 4.dp, bottom = 104.dp)) {
+    if (posts.isEmpty()) item { LucentEmpty("没有符合条件的动态", "可以切换分组或修改屏蔽词。") }
+    items(posts, key = { it.id }) { post ->
+     ReferencePost(post, model, open, onShare = { sharePost(context, model, post) }, onMore = { selectedPost = post })
+    }
    }
   }
  }
