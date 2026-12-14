@@ -91,6 +91,12 @@ fun LucentHeader(title: String, onBack: (() -> Unit)? = null, glass: Boolean, ac
     LucentHeaderSurface(glass = glass) { LucentTitleBar(title, onBack, actions) }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun LucentHeader(title: String, onBack: (() -> Unit)?, windowInsets: WindowInsets, actions: @Composable RowScope.() -> Unit = {}) {
+    LucentHeaderSurface { LucentTitleBar(title, onBack, actions, windowInsets) }
+}
+
 @Composable
 fun LucentHeaderSurface(
     modifier: Modifier = Modifier,
@@ -108,8 +114,10 @@ fun LucentHeaderSurface(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun LucentTitleBar(title: String, onBack: (() -> Unit)?, actions: @Composable RowScope.() -> Unit = {}) {
+internal fun LucentTitleBar(title: String, onBack: (() -> Unit)?, actions: @Composable RowScope.() -> Unit = {},
+    windowInsets: WindowInsets = TopAppBarDefaults.windowInsets) {
     TopAppBar(
+        windowInsets = windowInsets,
         title = { Text(title, Modifier.padding(start = 16.dp), fontSize = 18.sp, fontWeight = reviewWeight(FontWeight.Bold)) },
         navigationIcon = {
             if (onBack != null) IconButton(onClick = hapticClick(onBack)) {

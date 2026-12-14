@@ -14,6 +14,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
 import dev.chengeeker.lucent.review.HEADER_REFRACTION_SHADER
@@ -33,6 +34,27 @@ import org.robolectric.annotation.GraphicsMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class StickyHeaderTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
+
+    @Test fun galleryHeaderReservesTheSameInsetAsItsScrollingSourceExactlyOnce() {
+        compose.runOnUiThread { compose.activity.enableEdgeToEdge() }
+        compose.setContent {
+            LucentTheme(LucentStyle()) {
+                val insets = WindowInsets(top = 42.dp)
+                BackdropHost(overlay = {
+                    LucentHeader("Gallery", {}, windowInsets = insets)
+                }) {
+                    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(
+                        top = insets.asPaddingValues().calculateTopPadding() + LucentTokens.headerHeight
+                    )) {
+                        item { Text("Source") }
+                    }
+                }
+            }
+        }
+        val density = compose.activity.resources.displayMetrics.density
+        assertEquals((42f + 28f) * density, compose.onNodeWithContentDescription("返回").fetchSemanticsNode().boundsInRoot.center.y, 2f)
+        assertEquals((42f + 56f) * density, compose.onNodeWithText("Source").fetchSemanticsNode().boundsInRoot.top, 1f)
+    }
 
     @Test fun fullWidthHeaderRefractsAcrossEachRowWithoutDiagonalSeams() {
         val size = 96

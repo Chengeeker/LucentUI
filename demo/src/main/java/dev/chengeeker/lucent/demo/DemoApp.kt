@@ -180,13 +180,25 @@ val LocalDemoContentTop = staticCompositionLocalOf { 0.dp }
   val readingImmersion = readingList?.let { rememberFeedImmersion(it, immersionEnabled && post != null) }
   val landscape=LocalConfiguration.current.orientation==android.content.res.Configuration.ORIENTATION_LANDSCAPE
   val hideVideoBar=route.name=="video" && landscape
-  val top=if(root && tab==2 || hideVideoBar)0.dp else WindowInsets.statusBars.asPaddingValues().calculateTopPadding()+56.dp
+  // The gallery hides the status bar in this window. Keep the source list and its moving
+  // header at the same height throughout the flight, including the frame after dismissal.
+  val galleryPage = (root && tab == 0) || readingPage || screen == "images"
+  @OptIn(ExperimentalLayoutApi::class)
+  val headerInsets = if (galleryPage) TopAppBarDefaults.windowInsets
+   .union(WindowInsets.statusBarsIgnoringVisibility.only(WindowInsetsSides.Top))
+  else TopAppBarDefaults.windowInsets
+  val top = when {
+   (root && tab == 2) || hideVideoBar -> 0.dp
+   galleryPage -> headerInsets.asPaddingValues().calculateTopPadding() + LucentTokens.headerHeight
+   else -> WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 56.dp
+  }
   CompositionLocalProvider(LocalDemoContentTop provides top,dev.chengeeker.lucent.review.LocalContentTop provides top) {
    val feedImmersion = immersion.takeIf { root && tab == 0 }
    BackdropHost(modifier = if (feedImmersion != null || readingImmersion != null) Modifier.clipToBounds() else Modifier, overlay={
     if(root){
      if(tab==0) ReferenceFeedHeader(
       group = group,
+      headerInsets = headerInsets,
       modifier = feedImmersion?.slide(top = true) ?: Modifier,
       drawer = { scope.launch { drawer.open() } },
       search = { open("search") },
@@ -212,7 +224,7 @@ val LocalDemoContentTop = staticCompositionLocalOf { 0.dp }
      }
      Box(readingImmersion?.slide(top = true) ?: Modifier) {
       var more by remember(post?.id) { mutableStateOf(false) }
-      LucentHeader(title, ::back) {
+      LucentHeader(title, ::back, windowInsets = headerInsets) {
           if (post != null) IconButton(onClick = hapticClick { more = true }) {
               Icon(Icons.Rounded.MoreVert, "更多操作")
           }
@@ -252,6 +264,7 @@ val LocalDemoContentTop = staticCompositionLocalOf { 0.dp }
 @Composable
 private fun ReferenceFeedHeader(
     group: FeedGroup,
+    headerInsets: WindowInsets,
     modifier: Modifier,
     drawer: () -> Unit,
     search: () -> Unit,
@@ -263,6 +276,7 @@ private fun ReferenceFeedHeader(
     val rotation by animateFloatAsState(if (expanded) 180f else 0f, label = "group-arrow")
     LucentHeaderSurface(modifier) {
         TopAppBar(
+            windowInsets = headerInsets,
             title = {
                 Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(group.title, Modifier.lucentClick(onClick = scrollToTop).padding(vertical = 8.dp),

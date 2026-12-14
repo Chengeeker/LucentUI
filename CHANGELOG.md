@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.39+41
+
+- Keep gallery thumbnails and page headers in place when returning from a photo with the status bar hidden.
+
 ## 0.2.38+40
 
 - Tap any glass slider value to enter an exact percentage or blur radius.
