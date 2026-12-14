@@ -88,7 +88,7 @@ val LocalDemoContentTop = staticCompositionLocalOf { 0.dp }
  var nextKey by remember {mutableLongStateOf(1)}
  var tab by rememberSaveable {mutableIntStateOf(0)}
  var group by rememberSaveable { mutableStateOf(FeedGroup.Latest) }
- val feedList = rememberLazyListState()
+ val feedList = rememberLucentListState()
  fun open(name: String) {
   check(name.substringBefore(':') == "comments" || searchableRoutes.any { it.id == name.substringBefore(':') }) { "Unknown route: $name" }
   if (routes.last().name != name) routes.add(ReviewRoute(nextKey++, name))
@@ -170,7 +170,7 @@ val LocalDemoContentTop = staticCompositionLocalOf { 0.dp }
   val root=screen=="root"
   val readingPage = screen == "article" || screen == "comments"
   val post = if (readingPage) model.findPost(target) else null
-  val readingList = if (readingPage) rememberLazyListState() else null
+  val readingList = if (readingPage) rememberLucentListState() else null
   val readingImmersion = readingList?.let { rememberFeedImmersion(it, immersionEnabled && post != null) }
   val landscape=LocalConfiguration.current.orientation==android.content.res.Configuration.ORIENTATION_LANDSCAPE
   val hideVideoBar=route.name=="video" && landscape
