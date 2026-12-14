@@ -62,7 +62,9 @@ internal fun CustomGlassPage(model: DemoModel, onBack: () -> Unit) {
             }
             if (maxWidth >= 580.dp || maxWidth >= 460.dp && maxHeight < 360.dp) {
                 Row(Modifier.widthIn(max = 980.dp).fillMaxSize(), Arrangement.spacedBy(20.dp), Alignment.CenterVertically) {
-                    LensPreview(glass, text, Modifier.weight(1f).aspectRatio(1f))
+                    Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                        LensPreview(glass, text, Modifier.aspectRatio(1f))
+                    }
                     controls(Modifier.weight(1.1f))
                 }
             } else {

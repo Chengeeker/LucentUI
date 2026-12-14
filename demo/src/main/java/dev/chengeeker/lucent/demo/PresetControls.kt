@@ -40,9 +40,10 @@ internal fun PresetControls(
         } else {
             Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = hapticClick { choose = true }) {
-                    Text(editing?.name ?: "我的方案", Modifier.weight(1f, fill = false),
-                        maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    if (modified) Text(" · 已调整")
+                    Column(Modifier.weight(1f, fill = false)) {
+                        Text(editing?.name ?: "我的方案", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        if (modified) Text("已调整", style = MaterialTheme.typography.labelSmall)
+                    }
                     Icon(Icons.Rounded.KeyboardArrowDown, "选择或管理方案", Modifier.size(20.dp))
                 }
             }
@@ -52,7 +53,7 @@ internal fun PresetControls(
         }
     }
     if (save) {
-        var name by rememberSaveable { mutableStateOf(if (modified) editing!!.name else "") }
+        var name by rememberSaveable { mutableStateOf(editing?.name?.takeIf { modified }.orEmpty()) }
         val trimmed = name.trim()
         val existing = presets.firstOrNull { it.name == trimmed }
         val valid = GlassPreset.isValidName(trimmed)
@@ -131,7 +132,7 @@ internal fun PresetControls(
         ReviewAlertDialog(
             onDismissRequest = { deleting = null },
             title = { Text("删除方案？") },
-            text = { Text("删除「$name」后，当前玻璃效果会保留。") },
+            text = { Text("删除「$name」后，当前玻璃效果会保留。", Modifier.verticalScroll(rememberScrollState())) },
             dismissButton = { TextButton(onClick = hapticClick { deleting = null }) { Text("取消") } },
             confirmButton = {
                 TextButton(onClick = hapticClick {
