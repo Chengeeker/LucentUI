@@ -53,8 +53,8 @@ data class LucentStyle(
 data class LucentGlass(
     val refraction: Int = 100,
     val dispersion: Int = 63,
-    val blur: Float = 0f,
-    val highlight: Int = 100,
+    val blur: Float = 1f,
+    val highlight: Int = 80,
 ) {
     init {
         require(refraction in 0..145 && dispersion in 0..250 && highlight in 0..200)

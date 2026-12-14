@@ -5,6 +5,8 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.RestartAlt
@@ -14,6 +16,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
@@ -24,14 +28,20 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.*
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.*
 import coil.compose.AsyncImage
 import dev.chengeeker.lucent.*
 import dev.chengeeker.lucent.demo.data.DemoModel
+import dev.chengeeker.lucent.review.ReviewAlertDialog
 import dev.chengeeker.lucent.review.hapticClick
+import dev.chengeeker.lucent.review.reviewClickable
 import dev.chengeeker.lucent.review.reviewToggleable
 import kotlin.math.roundToInt
 
@@ -133,8 +143,27 @@ private fun OpticSlider(
     val formatted = if (pixels) "$number px" else "$number%"
     val scale = LocalDensity.current.fontScale
     val title: @Composable () -> Unit = { Text(label, style = MaterialTheme.typography.titleSmall) }
-    val amount: @Composable () -> Unit = { Text(formatted, Modifier.width(62.dp * scale), textAlign = TextAlign.End,
-        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+    var editing by rememberSaveable { mutableStateOf(false) }
+    val amount: @Composable () -> Unit = {
+        Text(
+            formatted,
+            Modifier.width(62.dp * scale).heightIn(min = LucentTokens.controlTarget)
+                .testTag("glass-value-$label")
+                .reviewClickable(onClickLabel = "输入$label", role = Role.Button) { editing = true }
+                .wrapContentHeight(),
+            textAlign = TextAlign.End, style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
+        )
+    }
+    if (editing) {
+        OpticValueDialog(label, number, maximum, pixels, dismiss = { editing = false }) {
+            editing = false
+            if (it != value) {
+                change(it)
+                commit()
+            }
+        }
+    }
     val slider: @Composable (Modifier) -> Unit = { modifier ->
         Slider(
             value = value, onValueChange = change, onValueChangeFinished = commit,
@@ -152,7 +181,7 @@ private fun OpticSlider(
     BoxWithConstraints(Modifier.fillMaxWidth().heightIn(min = 54.dp), contentAlignment = Alignment.Center) {
         if (maxWidth < 122.dp + 110.dp * scale) {
             Column(Modifier.padding(top = 8.dp)) {
-                Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) { title(); amount() }
+                Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) { title(); amount() }
                 slider(Modifier.fillMaxWidth())
             }
         } else {
@@ -163,6 +192,59 @@ private fun OpticSlider(
             }
         }
     }
+}
+
+@Composable
+private fun OpticValueDialog(
+    label: String, number: String, maximum: Int, pixels: Boolean,
+    dismiss: () -> Unit, applyValue: (Float) -> Unit,
+) {
+    var input by rememberSaveable(stateSaver = TextFieldValue.Saver) {
+        mutableStateOf(TextFieldValue(number, TextRange(0, number.length)))
+    }
+    val focus = remember { FocusRequester() }
+    val value = parseOpticValue(input.text, maximum, pixels)
+    val confirm = hapticClick { if (value != null) applyValue(value) }
+    ReviewAlertDialog(
+        onDismissRequest = dismiss,
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                OutlinedTextField(
+                    value = input, onValueChange = { input = it },
+                    modifier = Modifier.fillMaxWidth().testTag("glass-input").focusRequester(focus),
+                    singleLine = true, label = { Text(label) },
+                    suffix = { Text(if (pixels) "px" else "%") },
+                    isError = input.text.isNotEmpty() && value == null,
+                    supportingText = {
+                        Text(if (pixels) "范围 0–$maximum px，步长 0.5 px" else "请输入 0–$maximum 之间的整数")
+                    },
+                    keyboardOptions = KeyboardOptions(
+                        keyboardType = if (pixels) KeyboardType.Decimal else KeyboardType.Number,
+                        imeAction = ImeAction.Done,
+                    ),
+                    keyboardActions = KeyboardActions(onDone = { if (value != null) confirm() }),
+                )
+            }
+            LaunchedEffect(focus) { focus.requestFocus() }
+        },
+        dismissButton = { TextButton(onClick = hapticClick(dismiss)) { Text("取消") } },
+        confirmButton = { TextButton(onClick = confirm, enabled = value != null) { Text("确定") } },
+    )
+}
+
+// Check the text before converting to Float so an invalid fraction never rounds onto a slider step.
+private val pixelInput = Regex("""[0-9]+|[0-9]*[.,][05]0*""")
+
+private fun parseOpticValue(text: String, maximum: Int, pixels: Boolean): Float? {
+    val raw = text.trim()
+    val value = if (pixels) {
+        if (!pixelInput.matches(raw)) return null
+        raw.replace(',', '.').toFloatOrNull()
+    } else {
+        if (!raw.all { it in '0'..'9' }) return null
+        raw.toIntOrNull()?.toFloat()
+    }
+    return value?.takeIf { it in 0f..maximum.toFloat() }
 }
 
 @Composable

@@ -6,11 +6,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import dev.chengeeker.lucent.LucentGlass
+import dev.chengeeker.lucent.LucentTheme
 import dev.chengeeker.lucent.demo.data.BackupCodec
 import dev.chengeeker.lucent.demo.data.DemoDefaults
 import dev.chengeeker.lucent.demo.data.DemoModel
 import dev.chengeeker.lucent.demo.data.GlassPreset
 import dev.chengeeker.lucent.demo.data.glassPresets
+import dev.chengeeker.lucent.demo.data.glassSettings
 import dev.chengeeker.lucent.demo.data.toGlassArray
 import org.json.JSONArray
 import org.json.JSONObject
@@ -20,6 +22,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w390dp-h844dp-mdpi", application = Application::class)
@@ -41,9 +44,63 @@ class CustomGlassSettingsTest {
             assertEquals("", restored.getString("glassPresetName"))
             assertEquals(100, restored.getInt("glassRefraction"))
             assertEquals(63, restored.getInt("glassDispersion"))
-            assertEquals(0.0, restored.getDouble("glassBlur"), 0.0)
-            assertEquals(100, restored.getInt("glassHighlight"))
+            assertEquals(1.0, restored.getDouble("glassBlur"), 0.0)
+            assertEquals(80, restored.getInt("glassHighlight"))
         }
+    }
+
+    @Test fun explicitOldDefaultsAndNamedPresetSurviveRestore() {
+        val saved = GlassPreset("旧版通透", LucentGlass(100, 63, 0f, 100))
+        val settings = JSONObject().put("glass", true).put("customGlass", true)
+            .put("glassBlur", 0).put("glassHighlight", 100)
+            .put("glassPresetName", saved.name).put("glassPresets", listOf(saved).toGlassArray())
+        val backup = JSONObject().put("format", "lucent-ui").put("schema", 1).put("settings", settings)
+        val restored = BackupCodec.decode(backup.toString().toByteArray(), null).getJSONObject("settings")
+        assertEquals(saved.glass, restored.glassSettings())
+        assertEquals(saved.name, restored.getString("glassPresetName"))
+        assertEquals(listOf(saved), restored.glassPresets())
+    }
+
+    @Test
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    fun exactInputValidatesBeforeApplyingAndResetUsesNewDefaults() {
+        val model = DemoModel(compose.activity.application)
+        compose.runOnIdle { model.saveSettings(mapOf("glass" to true, "customGlass" to true)) }
+        val defaults = LucentGlass(100, 63, 1f, 80)
+        awaitSaved { model.style().customGlass == defaults }
+        compose.setContent { LucentTheme(model.style()) { CustomGlassPage(model) {} } }
+        fun open(label: String) {
+            compose.onNodeWithTag("glass-value-$label").performScrollTo().performClick()
+            compose.onNodeWithTag("glass-input").assertIsDisplayed()
+        }
+        fun input() = compose.onNodeWithTag("glass-input")
+        fun confirm() = compose.onNodeWithText("确定")
+
+        open("模糊")
+        for (invalid in listOf("24.5", "2.25")) {
+            input().performTextReplacement(invalid)
+            confirm().assertIsNotEnabled()
+        }
+        input().performTextReplacement("7.5")
+        confirm().assertIsEnabled()
+        compose.onNodeWithText("取消").performClick()
+        input().assertDoesNotExist()
+        compose.onNodeWithTag("glass-value-模糊").assertTextEquals("1 px")
+        assertEquals(defaults, model.glassSettings())
+
+        open("模糊")
+        input().performTextReplacement("12.5")
+        confirm().performClick()
+        awaitSaved { model.glassSettings() == defaults.copy(blur = 12.5f) }
+        compose.onNodeWithTag("glass-value-模糊").assertTextEquals("12.5 px")
+        open("高光")
+        input().performTextReplacement("137")
+        input().performImeAction()
+        awaitSaved { model.glassSettings() == defaults.copy(blur = 12.5f, highlight = 137) }
+        compose.onNodeWithText("重置").performScrollTo().performClick()
+        awaitSaved { model.glassSettings() == defaults }
+        compose.onNodeWithTag("glass-value-高光").assertTextEquals("80%")
+        assertEquals(defaults, DemoModel(compose.activity.application).style().customGlass)
     }
 
     @Test fun invalidValuesCannotEnterViaBackup() {

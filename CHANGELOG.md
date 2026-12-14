@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.38+40
+
+- Tap any glass slider value to enter an exact percentage or blur radius.
+- Start and reset custom glass at 1 px blur and 80% highlight. Keep existing settings and saved presets.
+
 ## 0.2.37+39
 
 - Keep gallery returns behind the visible header and preserve the thumbnail under translucent glass.
