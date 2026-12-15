@@ -153,9 +153,10 @@ val LocalDemoContentTop = staticCompositionLocalOf { 0.dp }
   it.name.substringBefore(':') !in setOf("search", "draft", "video", "images", CustomGlassRoute)
  }){route->
   val selection = dev.chengeeker.lucent.review.LocalListSelection.current
+  // Lazy items can keep a callback from before the first selection. Read the live stack on tap.
   fun openFromList(name: String) {
-   if (selection?.name == name) return
-   if (selection != null && routes.lastOrNull() === selection) back()
+   if (routes.size > 2 || routes.last().name == name) return
+   if (routes.size == 2) back()
    open(name)
   }
   val screen = route.name.substringBefore(':')
@@ -223,7 +224,7 @@ val LocalDemoContentTop = staticCompositionLocalOf { 0.dp }
      if (selection == null || WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) == 0)
      Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().then(feedImmersion?.slide(top = false) ?: Modifier)) {
       LucentNavigation(listOf(LucentDestination("时间线",Icons.Outlined.DynamicFeed,Icons.Rounded.DynamicFeed),LucentDestination("组件",Icons.Outlined.LocalFireDepartment,Icons.Rounded.LocalFireDepartment),LucentDestination("设置",Icons.Outlined.Settings,Icons.Rounded.Settings)),tab,{
-       if (selection != null && routes.lastOrNull() === selection) back()
+       if (routes.size == 2) back()
        tab=it
       })
      }
