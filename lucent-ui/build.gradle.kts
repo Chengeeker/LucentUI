@@ -15,6 +15,7 @@ dependencies {
     api(platform("androidx.compose:compose-bom:2026.09.00"))
     api("androidx.compose.ui:ui"); api("androidx.compose.foundation:foundation"); api("androidx.compose.material3:material3")
     api("androidx.compose.material:material-icons-extended:1.7.8")
+    implementation("androidx.window:window:1.4.0")
     implementation("androidx.activity:activity-compose:1.13.0"); implementation("com.google.android.material:material:1.13.0")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.10.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")

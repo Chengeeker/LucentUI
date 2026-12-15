@@ -220,7 +220,8 @@ fun LucentVideo(
     }
     BackHandler(fullscreen) { setFull(false) }
     BoxWithConstraints(modifier.background(Color.Black)) {
-        val showChrome = controls && (!fullscreen || (landscape && maxWidth > maxHeight))
+        // A fullscreen request can leave the current window portrait or in split screen.
+        val showChrome = controls
         AndroidView(
             factory = {
                 PlayerView(it).apply {

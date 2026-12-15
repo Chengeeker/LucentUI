@@ -1,6 +1,9 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 package dev.chengeeker.lucent.demo
 
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
@@ -134,9 +137,13 @@ private fun ReferencePost(post: DemoPost, model: DemoModel, open: (String) -> Un
     val colors = MaterialTheme.colorScheme
     val liked = model.postLikes[post.id] == true
     val tight = model.str("layout") == "紧凑"
-    Surface(color = colors.surfaceContainerLowest, shape = RoundedCornerShape(22.dp), shadowElevation = 1.dp,
+    val activeId = dev.chengeeker.lucent.review.LocalListSelection.current?.name?.substringAfter(':', "")
+    val highlighted = activeId == post.id
+    Surface(color = if (highlighted) colors.secondaryContainer else colors.surfaceContainerLowest,
+        border = if (highlighted) androidx.compose.foundation.BorderStroke(2.dp, colors.primary) else null,
+        shape = RoundedCornerShape(22.dp), shadowElevation = 1.dp,
         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp).fillMaxWidth()) {
-        Column(Modifier.lucentClick { open("article:${post.id}") }
+        Column(Modifier.semantics { selected = highlighted }.lucentClick { open("article:${post.id}") }
             .padding(horizontal = 14.dp, vertical = if (tight) 8.dp else 14.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 if (model.bool("avatar")) {
@@ -250,17 +257,19 @@ fun ReviewFeed(model: DemoModel, group: FeedGroup, list: LazyListState, open: (S
  LucentRefresh(refresh, { refresh = true }, topInset = LocalDemoContentTop.current, resetKey = group) {
   val blocked = model.filterWords()
   val posts = model.posts.filter { group.matches(it) && blocked.none { word -> it.body.contains(word, true) } }
-  LazyColumn(modifier.fillMaxSize().smoothFeedTail(list), state = list, contentPadding = PaddingValues(top = LocalDemoContentTop.current + 4.dp, bottom = 104.dp)) {
+  Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+  LazyColumn(modifier.widthIn(max = 760.dp).fillMaxSize().smoothFeedTail(list), state = list, contentPadding = PaddingValues(top = LocalDemoContentTop.current + 4.dp, bottom = 104.dp)) {
    if (posts.isEmpty()) item { LucentEmpty("没有符合条件的动态", "可以切换分组或修改屏蔽词。") }
    items(posts, key = { it.id }) { post ->
     ReferencePost(post, model, open, onShare = { sharePost(context, model, post) }, onMore = { selectedPost = post })
    }
   }
  }
+ }
  selectedPost?.let { post -> PostActions(model, post) { selectedPost = null } }
 }
 
-private fun sharePost(context: android.content.Context, model: DemoModel, post: DemoPost) {
+internal fun sharePost(context: android.content.Context, model: DemoModel, post: DemoPost) {
   val intent = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain")
    .putExtra(android.content.Intent.EXTRA_TEXT, post.author + "\n" + post.body)
   runCatching { context.startActivity(android.content.Intent.createChooser(intent, "分享动态")) }

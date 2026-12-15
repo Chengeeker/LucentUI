@@ -2,6 +2,9 @@
 package dev.chengeeker.lucent.demo
 
 import androidx.activity.compose.BackHandler
+import kotlinx.coroutines.launch
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.ChatBubbleOutline
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
@@ -138,9 +141,12 @@ internal fun ArticlePage(
         if (refreshing) { delay(500); limit = 10; refreshing = false }
     }
     fun compose(reply: DemoComment?) { target = reply; composerOpen = true }
+    val pane = dev.chengeeker.lucent.review.LocalInDetailPane.current
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = rememberCoroutineScope()
     LucentRefresh(refreshing, { refreshing = true }, topInset = LocalDemoContentTop.current) {
         LazyColumn(modifier.fillMaxSize().imePadding(), state = list,
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = LocalDemoContentTop.current + 12.dp, bottom = 24.dp)) {
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = LocalDemoContentTop.current + 12.dp, bottom = if (pane) 104.dp else 24.dp)) {
             item {
                 Column(Modifier.padding(vertical = 12.dp)) {
                     Text(post.title, fontSize = 18.sp, fontWeight = FontWeight.Bold)
@@ -184,7 +190,7 @@ internal fun ArticlePage(
                         }
                     }
                 }
-                LucentAction("写评论", { compose(null) }, primary = false)
+                if (!pane) LucentAction("写评论", { compose(null) }, primary = false)
                 }
             }
             if (comments.isEmpty()) item { LucentEmpty("暂无可见评论", "可以写下第一条评论。") }
@@ -197,12 +203,37 @@ internal fun ArticlePage(
             }
         }
     }
+    if (pane && !composerOpen) {
+        val liked = model.postLikes[post.id] == true
+        Box(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 14.dp), contentAlignment = Alignment.BottomCenter) {
+            Row(Modifier.widthIn(max = 480.dp).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically) {
+                FilledTonalButton(onClick = hapticClick { compose(null) }, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text("写评论")
+                }
+                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh, shadowElevation = 3.dp) {
+                    Row(Modifier.padding(horizontal = 6.dp)) {
+                        IconButton(onClick = hapticClick { model.postLikes[post.id] = !liked }) {
+                            Icon(if (liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
+                                if (liked) "取消点赞" else "点赞")
+                        }
+                        IconButton(onClick = hapticClick { sharePost(context, model, post) }) {
+                            Icon(Icons.Rounded.Share, "分享")
+                        }
+                        IconButton(onClick = hapticClick { scope.launch { list.animateScrollToItem(2) } }) {
+                            Icon(Icons.Rounded.ChatBubbleOutline, "跳到评论")
+                        }
+                    }
+                }
+            }
+        }
+    }
     if (composerOpen) {
         val parent = target
         val draftKey = if (parent == null) post.id else "${post.id}:${parent.id}"
         var draft by rememberSaveable(draftKey) { mutableStateOf(model.commentDraft(draftKey)) }
         fun saveAndClose() { model.saveCommentDraft(draftKey, draft); composerOpen = false }
-        ModalBottomSheet(onDismissRequest = ::saveAndClose) {
+        val editor: @Composable () -> Unit = {
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding().padding(16.dp)) {
                 Text(if (parent == null) "发表评论" else "回复 ${parent.author}", style = MaterialTheme.typography.titleLarge)
                 if (parent != null) {
@@ -210,7 +241,7 @@ internal fun ArticlePage(
                     stored.filter { it.parent == parent.id && blocked.none { word -> it.body.contains(word, true) } }
                         .forEach { Text("${it.author}：${it.body}", Modifier.padding(vertical = 4.dp)) }
                 }
-                OutlinedTextField(draft, { draft = it.take(PostBodyLimit) },
+                OutlinedTextField(draft, { draft = it.take(PostBodyLimit); model.saveCommentDraft(draftKey, draft) },
                     Modifier.fillMaxWidth().padding(vertical = 12.dp), label = { Text("想说点什么") }, minLines = 2)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     LucentAction("保存草稿", ::saveAndClose, primary = false)
@@ -222,6 +253,13 @@ internal fun ArticlePage(
                 }
             }
         }
+        if (pane) {
+            BackHandler(onBack = ::saveAndClose)
+            Box(Modifier.fillMaxSize().imePadding(), contentAlignment = Alignment.BottomCenter) {
+                Surface(Modifier.widthIn(max = 680.dp).fillMaxWidth(), shape = MaterialTheme.shapes.large,
+                    tonalElevation = 3.dp, shadowElevation = 4.dp) { editor() }
+            }
+        } else ModalBottomSheet(onDismissRequest = ::saveAndClose) { editor() }
     }
 }
 

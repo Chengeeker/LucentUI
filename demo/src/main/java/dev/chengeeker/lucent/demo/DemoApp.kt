@@ -149,7 +149,15 @@ val LocalDemoContentTop = staticCompositionLocalOf { 0.dp }
    listOf("阅读与评论" to "article","收藏" to "favorites","搜索" to "search","图片浏览器" to "images","普通视频" to "video","设计规范" to "about").forEach{(title,id)->NavigationDrawerItem(label={Text(title)},selected=false,onClick=hapticClick{scope.launch{drawer.close()};open(id)})}
   }
  }) {
- PageStack(routes.toList()){route->
+ PageStack(routes.toList(), supportsPane = {
+  it.name.substringBefore(':') !in setOf("search", "draft", "video", "images", CustomGlassRoute)
+ }){route->
+  val selection = dev.chengeeker.lucent.review.LocalListSelection.current
+  fun openFromList(name: String) {
+   if (selection?.name == name) return
+   if (selection != null && routes.lastOrNull() === selection) back()
+   open(name)
+  }
   val screen = route.name.substringBefore(':')
   val target = route.name.substringAfter(':', "")
   if (screen == "draft") {
@@ -201,8 +209,8 @@ val LocalDemoContentTop = staticCompositionLocalOf { 0.dp }
       headerInsets = headerInsets,
       modifier = feedImmersion?.slide(top = true) ?: Modifier,
       drawer = { scope.launch { drawer.open() } },
-      search = { open("search") },
-      publish = { open("draft") },
+      search = { openFromList("search") },
+      publish = { openFromList("draft") },
       scrollToTop = { scope.launch { feedList.animateScrollToItem(0) } },
       selectGroup = { selected ->
        if (group != selected) {
@@ -212,8 +220,12 @@ val LocalDemoContentTop = staticCompositionLocalOf { 0.dp }
       },
      )
      else if(tab==1) LucentHeader("组件与功能")
+     if (selection == null || WindowInsets.ime.getBottom(androidx.compose.ui.platform.LocalDensity.current) == 0)
      Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().then(feedImmersion?.slide(top = false) ?: Modifier)) {
-      LucentNavigation(listOf(LucentDestination("时间线",Icons.Outlined.DynamicFeed,Icons.Rounded.DynamicFeed),LucentDestination("组件",Icons.Outlined.LocalFireDepartment,Icons.Rounded.LocalFireDepartment),LucentDestination("设置",Icons.Outlined.Settings,Icons.Rounded.Settings)),tab,{tab=it})
+      LucentNavigation(listOf(LucentDestination("时间线",Icons.Outlined.DynamicFeed,Icons.Rounded.DynamicFeed),LucentDestination("组件",Icons.Outlined.LocalFireDepartment,Icons.Rounded.LocalFireDepartment),LucentDestination("设置",Icons.Outlined.Settings,Icons.Rounded.Settings)),tab,{
+       if (selection != null && routes.lastOrNull() === selection) back()
+       tab=it
+      })
      }
     } else if (!hideVideoBar) {
      val title = when {
@@ -234,8 +246,8 @@ val LocalDemoContentTop = staticCompositionLocalOf { 0.dp }
     }
    }) {
     Box(Modifier.fillMaxSize().then(if(!root && route.name!="video") Modifier.navigationBarsPadding() else Modifier).clipToBounds()) {
-    if(root)tabStates.SaveableStateProvider(tab){when(tab){0->ReviewFeed(model,group,feedList,::open,
-     modifier = if (feedImmersion != null) Modifier.nestedScroll(feedImmersion) else Modifier);1->ReviewCatalog(::open);else->ReviewSettingsRoot(model,::open)}}
+    if(root)tabStates.SaveableStateProvider(tab){when(tab){0->ReviewFeed(model,group,feedList,::openFromList,
+     modifier = if (feedImmersion != null) Modifier.nestedScroll(feedImmersion) else Modifier);1->ReviewCatalog(::openFromList);else->ReviewSettingsRoot(model,::openFromList)}}
     else when(screen){
      "settings" -> ReviewSettingsRoot(model, ::open, embedded = true)
      "article", "comments" -> ArticlePage(model, post, checkNotNull(readingList), screen == "comments",
