@@ -45,11 +45,20 @@ class AppInfoUiTest {
     @Test fun localDocumentsAreReadableWithoutAnAccount() {
         var privacy by mutableStateOf(false)
         ui.setContent { MaterialTheme { key(privacy) { AppDocument(privacy) {} } } }
-        fun awaitText(text: String) = ui.waitUntil(10000) {
-            ui.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
+        fun awaitText(text: String) {
+            try {
+                ui.waitUntil(10000) {
+                    ui.waitForIdle()
+                    ui.onAllNodesWithText(text, substring = true, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+                }
+            } catch (e: ComposeTimeoutException) {
+                throw AssertionError("Missing $text in " + ui.onAllNodes(isRoot(), useUnmergedTree = true).printToString(), e)
+            }
         }
-        awaitText("AndroidX · Jetpack Compose")
-        ui.onNodeWithText("AndroidX · Jetpack Compose · Material 3").performClick()
+        val library = "AndroidX · Jetpack Compose · Material 3"
+        awaitText("Lucent UI")
+        ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(library))
+        ui.onNodeWithText(library).performClick()
         awaitText("TERMS AND CONDITIONS")
         ui.onNodeWithText("返回").performClick()
         ui.onNodeWithText("开放源代码许可").assertExists()
