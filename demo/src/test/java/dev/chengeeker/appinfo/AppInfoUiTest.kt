@@ -23,7 +23,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.robolectric.annotation.GraphicsMode
+import org.robolectric.Shadows.shadowOf
+import android.os.Looper
+import androidx.compose.runtime.snapshots.Snapshot
 import java.io.IOException
 
 @RunWith(RobolectricTestRunner::class)
@@ -115,7 +117,7 @@ class AppInfoUiTest {
         assertTrue(intent.selector!!.hasCategory(Intent.CATEGORY_BROWSABLE))
     }
 
-    @GraphicsMode(GraphicsMode.Mode.NATIVE)
+    @Config(sdk = [34])
     @Test fun localDocumentsAreReadableWithoutAnAccount() {
         ui.setContent {
             MaterialTheme {
@@ -132,11 +134,18 @@ class AppInfoUiTest {
         fun awaitText(text: String) {
             try {
                 ui.waitUntil(10000) {
+                    // Drain Android callbacks after the asset reader returns from Dispatchers.IO.
+                    shadowOf(Looper.getMainLooper()).idle()
+                    Snapshot.sendApplyNotifications()
+                    ui.mainClock.advanceTimeByFrame()
                     ui.waitForIdle()
                     ui.onAllNodesWithText(text, substring = true, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
                 }
             } catch (e: ComposeTimeoutException) {
-                throw AssertionError("Missing $text in " + ui.onAllNodes(isRoot(), useUnmergedTree = true)
+                val workers = Thread.getAllStackTraces().filter { (thread, _) ->
+                    thread.name.startsWith("DefaultDispatcher-worker") && thread.state != Thread.State.TIMED_WAITING
+                }.entries.joinToString { (_, trace) -> trace.take(8).joinToString() }
+                throw AssertionError("Missing $text ($workers) in " + ui.onAllNodes(isRoot(), useUnmergedTree = true)
                     .fetchSemanticsNodes().indices.joinToString { index ->
                         ui.onAllNodes(isRoot(), useUnmergedTree = true)[index].printToString()
                     }, e)
