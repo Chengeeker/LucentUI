@@ -1,0 +1,99 @@
+package dev.chengeeker.appinfo
+
+import android.graphics.Bitmap
+import android.net.Uri
+import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.File
+
+@RunWith(AndroidJUnit4::class)
+class AppDocumentDeviceTest {
+    @get:Rule val ui = createAndroidComposeRule<ComponentActivity>()
+
+    private fun awaitText(text: String) {
+        ui.waitUntil(10_000) {
+            ui.onAllNodesWithText(text, substring = true, useUnmergedTree = true)
+                .fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    private fun screenshot(name: String) {
+        ui.waitForIdle()
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val directory = checkNotNull(instrumentation.targetContext.getExternalFilesDir("app-info-tests"))
+        val bitmap = checkNotNull(instrumentation.uiAutomation.takeScreenshot())
+        File(directory, "$name.png").outputStream().use {
+            check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it))
+        }
+    }
+
+    @Test fun localDocumentsAreReadableWithoutAnAccount() {
+        ui.setContent {
+            MaterialTheme {
+                Surface(Modifier.fillMaxSize()) {
+                    val info = rememberAppInfo()
+                    Column {
+                        TextButton(onClick = info.licenses) { Text("查看许可") }
+                        TextButton(onClick = info.privacy) { Text("查看政策") }
+                    }
+                }
+            }
+        }
+        ui.onNodeWithText("查看许可").performClick()
+        val library = "AndroidX · Jetpack Compose · Material 3"
+        awaitText("Lucent UI")
+        ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(library))
+        ui.onNodeWithText(library).performClick()
+        awaitText("TERMS AND CONDITIONS")
+        ui.onNodeWithText("返回").performClick()
+        ui.onNodeWithText("开放源代码许可").assertExists()
+        ui.onNodeWithText("返回").performClick()
+        ui.onNodeWithText("查看政策").performClick()
+        awaitText("1. 信息与用途")
+        screenshot("privacy")
+        ui.onNodeWithText("7. 政策变更与联系").performScrollTo().assertIsDisplayed()
+        ui.onNodeWithText("联系邮箱", substring = true).assertExists()
+    }
+
+    @Test fun availableUpdateAndMissingAttachment() {
+        val feed = ReleaseFeed("Review")
+        val release = Release("v3.20.1", false, apks = listOf("Review_v3.20.1.apk"), notes = "3.20.1+318")
+        var current = release
+        var opened: Uri? = null
+        ui.activity.getSharedPreferences("app_release_channel", 0).edit().putBoolean("preview", false).apply()
+        ui.setContent {
+            MaterialTheme {
+                UpdateDialog(feed, "3.20.0", 317,
+                    load = { feed.select(listOf(current), it, "3.20.0", 317) },
+                    open = { opened = it }) {}
+            }
+        }
+        awaitText("发现新版本 3.20.1（318）")
+        ui.onNodeWithText("下载更新").assertIsDisplayed()
+        screenshot("direct-fixture")
+        ui.onNodeWithText("下载更新").performClick()
+        ui.runOnIdle {
+            assertEquals("https://github.com/Chengeeker/Review/releases/download/v3.20.1/Review_v3.20.1.apk", opened.toString())
+            current = release.copy(apks = emptyList())
+        }
+        ui.onNode(hasText("检查更新") and hasClickAction()).performClick()
+        awaitText("查看发行页")
+        ui.onNodeWithText("下载更新").assertDoesNotExist()
+        screenshot("fallback-fixture")
+        ui.onNodeWithText("查看发行页").performClick()
+        ui.runOnIdle {
+            assertEquals("https://github.com/Chengeeker/Review/releases/tag/v3.20.1", opened.toString())
+        }
+    }
+}

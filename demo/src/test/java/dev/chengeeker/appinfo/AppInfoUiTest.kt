@@ -7,13 +7,7 @@ import kotlinx.coroutines.CompletableDeferred
 import org.json.JSONArray
 import org.junit.Assert.assertTrue
 import androidx.activity.ComponentActivity
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.ui.Modifier
 import androidx.compose.runtime.*
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -23,9 +17,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
-import org.robolectric.Shadows.shadowOf
-import android.os.Looper
-import androidx.compose.runtime.snapshots.Snapshot
 import java.io.IOException
 
 @RunWith(RobolectricTestRunner::class)
@@ -115,53 +106,5 @@ class AppInfoUiTest {
         assertEquals(Intent.ACTION_VIEW, intent.action)
         assertEquals("https://github.com/Chengeeker/Review/releases/download/v3.20.1/Review_v3.20.1.apk", intent.dataString)
         assertTrue(intent.selector!!.hasCategory(Intent.CATEGORY_BROWSABLE))
-    }
-
-    @Config(sdk = [34])
-    @Test fun localDocumentsAreReadableWithoutAnAccount() {
-        ui.setContent {
-            MaterialTheme {
-                Surface(Modifier.fillMaxSize()) {
-                    val info = rememberAppInfo()
-                    Column {
-                        TextButton(onClick = info.licenses) { Text("查看许可") }
-                        TextButton(onClick = info.privacy) { Text("查看政策") }
-                    }
-                }
-            }
-        }
-        ui.onNodeWithText("查看许可").performClick()
-        fun awaitText(text: String) {
-            try {
-                ui.waitUntil(10000) {
-                    // Drain Android callbacks after the asset reader returns from Dispatchers.IO.
-                    shadowOf(Looper.getMainLooper()).idle()
-                    Snapshot.sendApplyNotifications()
-                    ui.mainClock.advanceTimeByFrame()
-                    ui.waitForIdle()
-                    ui.onAllNodesWithText(text, substring = true, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
-                }
-            } catch (e: ComposeTimeoutException) {
-                val workers = Thread.getAllStackTraces().filter { (thread, _) ->
-                    thread.name.startsWith("DefaultDispatcher-worker") && thread.state != Thread.State.TIMED_WAITING
-                }.entries.joinToString { (_, trace) -> trace.take(8).joinToString() }
-                throw AssertionError("Missing $text ($workers) in " + ui.onAllNodes(isRoot(), useUnmergedTree = true)
-                    .fetchSemanticsNodes().indices.joinToString { index ->
-                        ui.onAllNodes(isRoot(), useUnmergedTree = true)[index].printToString()
-                    }, e)
-            }
-        }
-        val library = "AndroidX · Jetpack Compose · Material 3"
-        awaitText("Lucent UI")
-        ui.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(library))
-        ui.onNodeWithText(library).performClick()
-        awaitText("TERMS AND CONDITIONS")
-        ui.onNodeWithText("返回").performClick()
-        ui.onNodeWithText("开放源代码许可").assertExists()
-        ui.onNodeWithText("返回").performClick()
-        ui.onNodeWithText("查看政策").performClick()
-        awaitText("1. 信息与用途")
-        ui.onNodeWithText("7. 政策变更与联系").performScrollTo().assertIsDisplayed()
-        ui.onNodeWithText("联系邮箱", substring = true).assertExists()
     }
 }

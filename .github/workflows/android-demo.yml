@@ -27,13 +27,36 @@ jobs:
       - name: Build and lint the ARM64 Demo
         env:
           JAVA_TOOL_OPTIONS: -Drobolectric.dependency.repo.url=https://repo.maven.apache.org/maven2
-        run: bash ./gradlew --no-daemon :demo:lintVitalRelease :demo:assembleRelease :lucent-ui:testDebugUnitTest --tests '*LazyGallerySyncTest' --tests '*ReadingRefreshTest' --tests '*GalleryPlaybackCandidateTest' --tests '*StickyHeaderTest' --tests '*PostMenuGlassTest' --tests '*FeedPrefetchTest' --tests '*FeedTailTest' --tests '*CustomOpticsTest' :demo:testDebugUnitTest --tests '*ReleaseSelectionTest' --tests '*AppInfoUiTest' --tests '*CustomGlassSettingsTest'
+        run: bash ./gradlew --no-daemon :demo:lintVitalRelease :demo:assembleRelease :demo:assembleDebug :demo:assembleDebugAndroidTest :lucent-ui:testDebugUnitTest --tests '*LazyGallerySyncTest' --tests '*ReadingRefreshTest' --tests '*GalleryPlaybackCandidateTest' --tests '*StickyHeaderTest' --tests '*PostMenuGlassTest' --tests '*FeedPrefetchTest' --tests '*FeedTailTest' --tests '*CustomOpticsTest' :demo:testDebugUnitTest --tests '*ReleaseSelectionTest' --tests '*AppInfoUiTest' --tests '*CustomGlassSettingsTest'
       - name: Show failed test details
         if: failure()
         run: |
           for report in demo/build/test-results/testDebugUnitTest/TEST-*.xml lucent-ui/build/test-results/testDebugUnitTest/TEST-*.xml; do
             if [ -f "$report" ]; then sed -n '/<failure /,/<\/failure>/p' "$report"; fi
           done
+      - name: Check app documents and update actions on Android 15
+        timeout-minutes: 12
+        run: |
+          set -euo pipefail
+          image="system-images;android-35;google_apis;x86_64"
+          sdkmanager "emulator" "$image" "platform-tools"
+          if [ ! -w /dev/kvm ]; then sudo chgrp "$(id -gn)" /dev/kvm; fi
+          echo no | avdmanager create avd -n appinfo -k "$image" --device pixel_5
+          "$ANDROID_HOME/emulator/emulator" -avd appinfo -no-window -no-snapshot -noaudio -no-boot-anim -gpu swiftshader_indirect -no-metrics > "$RUNNER_TEMP/emulator.log" 2>&1 &
+          trap 'adb emu kill || true' EXIT
+          timeout 240 adb wait-for-device || { tail -50 "$RUNNER_TEMP/emulator.log"; exit 1; }
+          timeout 240 bash -c 'until [[ "$(adb shell getprop sys.boot_completed | tr -d "\\r")" == 1 ]]; do sleep 2; done'
+          adb shell wm dismiss-keyguard
+          for key in window_animation_scale transition_animation_scale animator_duration_scale; do
+            adb shell settings put global "$key" 0
+          done
+          adb shell cmd connectivity airplane-mode enable
+          adb shell svc wifi disable
+          adb install -t demo/build/outputs/apk/debug/demo-debug.apk
+          adb install -t demo/build/outputs/apk/androidTest/debug/demo-debug-androidTest.apk
+          adb shell am instrument -w -e class dev.chengeeker.appinfo.AppDocumentDeviceTest dev.chengeeker.lucent.demo.test/androidx.test.runner.AndroidJUnitRunner | tee "$RUNNER_TEMP/device-tests.txt"
+          grep -Fq 'OK (2 tests)' "$RUNNER_TEMP/device-tests.txt"
+          adb pull /sdcard/Android/data/dev.chengeeker.lucent.demo/files/app-info-tests screenshots
       - name: Verify and stage the unsigned APK
         run: |
           apk=demo/build/outputs/apk/release/demo-release-unsigned.apk
@@ -50,5 +73,6 @@ jobs:
           path: |
             LucentUI-demo-arm64-unsigned.apk
             SHA256SUMS
+            screenshots/*.png
           if-no-files-found: error
           retention-days: 7
