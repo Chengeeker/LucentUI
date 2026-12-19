@@ -104,9 +104,9 @@ class AppDocumentDeviceTest {
         }
         awaitText("3.20.1（318）")
         fun bounds(label: String) = ui.onNodeWithText(label).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
-        val current = bounds("当前版本")
+        val currentBounds = bounds("当前版本")
         val latest = bounds("最新版本")
-        assertEquals(current.left, latest.left, 1f)
+        assertEquals(currentBounds.left, latest.left, 1f)
         assertEquals(bounds("3.20.0（317）").right, bounds("3.20.1（318）").right, 1f)
         val stable = bounds("正式版")
         val preview = bounds("预发行版")
@@ -117,7 +117,7 @@ class AppDocumentDeviceTest {
         assertEquals(close.width, manual.width, 1f)
         assertEquals(close.left, download.left, 1f)
         assertEquals(manual.right, download.right, 1f)
-        check(current.bottom <= latest.top && latest.bottom <= stable.top)
+        check(currentBounds.bottom <= latest.top && latest.bottom <= stable.top)
         check(stable.bottom <= download.top && download.bottom <= close.top)
         ui.onNodeWithText("下载更新").assertIsDisplayed()
         screenshot("direct-fixture")
