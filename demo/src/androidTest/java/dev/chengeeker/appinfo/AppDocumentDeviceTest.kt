@@ -102,7 +102,23 @@ class AppDocumentDeviceTest {
                     open = { opened = it }) {}
             }
         }
-        awaitText("发现新版本 3.20.1（318）")
+        awaitText("3.20.1（318）")
+        fun bounds(label: String) = ui.onNodeWithText(label).assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+        val current = bounds("当前版本")
+        val latest = bounds("最新版本")
+        assertEquals(current.left, latest.left, 1f)
+        assertEquals(bounds("3.20.0（317）").right, bounds("3.20.1（318）").right, 1f)
+        val stable = bounds("正式版")
+        val preview = bounds("预发行版")
+        assertEquals(stable.width, preview.width, 1f)
+        val download = bounds("下载更新")
+        val close = bounds("关闭")
+        val manual = ui.onNode(hasText("检查更新") and hasClickAction()).fetchSemanticsNode().boundsInRoot
+        assertEquals(close.width, manual.width, 1f)
+        assertEquals(close.left, download.left, 1f)
+        assertEquals(manual.right, download.right, 1f)
+        check(current.bottom <= latest.top && latest.bottom <= stable.top)
+        check(stable.bottom <= download.top && download.bottom <= close.top)
         ui.onNodeWithText("下载更新").assertIsDisplayed()
         screenshot("direct-fixture")
         ui.onNodeWithText("下载更新").performClick()

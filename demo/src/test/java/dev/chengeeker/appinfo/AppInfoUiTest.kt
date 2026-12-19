@@ -44,16 +44,26 @@ class AppInfoUiTest {
                 }
             }
         }
-        ui.onNodeWithText("当前版本 3.20.0（317）").assertExists()
-        ui.onNodeWithText("检查失败，请稍后重试").assertExists()
+        ui.onNodeWithText("当前版本").assertIsDisplayed()
+        ui.onNodeWithText("3.20.0（317）").assertIsDisplayed()
+        ui.onNodeWithText("检查结果").assertIsDisplayed()
+        ui.onNodeWithText("检查失败").assertExists()
         manual().assertIsEnabled().performClick()
-        ui.onNodeWithText("已是最新版本").assertExists()
+        ui.onNodeWithText("已是最新版本").assertIsDisplayed()
+        val left = ui.onNodeWithText("关闭").fetchSemanticsNode().boundsInRoot
+        val right = manual().fetchSemanticsNode().boundsInRoot
+        assertTrue(left.right < right.left)
+        assertEquals(left.width, right.width, 1f)
+        assertEquals(left.center.y, right.center.y, 1f)
         ui.onNodeWithText("预发行版").performClick()
         ui.onNodeWithText("已是最新版本").assertDoesNotExist()
+        ui.onNodeWithText("尚未检查").assertIsDisplayed()
         ui.onNodeWithText("下载更新").assertDoesNotExist()
         ui.runOnIdle { assertEquals(listOf(false, false), requests) }
         manual().performClick()
-        ui.onNodeWithText("发现新版本 3.20.1-rc.1（318）").assertExists()
+        ui.onNodeWithText("检查结果").assertDoesNotExist()
+        ui.onNodeWithText("最新版本").assertIsDisplayed()
+        ui.onNodeWithText("3.20.1-rc.1（318）").assertIsDisplayed()
         ui.onNodeWithText("下载更新").assertIsDisplayed().performClick()
         ui.runOnIdle {
             assertEquals("https://github.com/Chengeeker/Review/releases/download/v3.20.1-rc.1/Review_v3.20.1-rc.1.apk", opened.toString())
@@ -65,6 +75,8 @@ class AppInfoUiTest {
         ui.runOnIdle { assertEquals(listOf(false, false, true, true), requests) }
         ui.onNodeWithText("正式版").performClick()
         ui.onNodeWithText("下载更新").assertDoesNotExist()
+        ui.onNodeWithText("最新版本").assertDoesNotExist()
+        ui.onNodeWithText("尚未检查").assertIsDisplayed()
         ui.runOnIdle { assertEquals(4, requests.size) }
     }
 
@@ -81,10 +93,11 @@ class AppInfoUiTest {
             }
         }
         manual().assertIsNotEnabled()
+        ui.onNodeWithText("正在检查…").assertIsDisplayed()
         ui.onNodeWithText("预发行版").performClick()
         manual().assertIsEnabled().performClick()
         ui.runOnIdle { first.complete(Candidate("v4.0.0", "4.0.0", true, 4, "Review_v4.0.0.apk")) }
-        ui.onNodeWithText("发现新版本 1.0.1（2）").assertIsDisplayed()
+        ui.onNodeWithText("1.0.1（2）").assertIsDisplayed()
         ui.onNodeWithText("下载更新").assertDoesNotExist()
         ui.onNodeWithText("查看发行页").performClick()
         ui.runOnIdle {
