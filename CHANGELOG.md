@@ -2,7 +2,7 @@
 
 ## 0.3.1+44
 
-- Keep gallery thumbnail cells the same size in both orientations. Wide windows show more photos, with the selected thumbnail still centered.
+- Keep gallery thumbnail cells the same size in both orientations. Larger windows scale both dimensions together above a 600dp short edge. Rotating a phone simply reveals more photos.
 
 ## 0.2.40+42
 

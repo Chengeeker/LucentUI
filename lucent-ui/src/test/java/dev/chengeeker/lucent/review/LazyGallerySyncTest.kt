@@ -135,24 +135,27 @@ class LazyGallerySyncTest {
 }
 
 class GalleryPlaybackCandidateTest {
-    @Test fun filmstripKeepsThePortraitPitchWhenRotated() {
+    @Test fun phoneRotationAndExtraWideWindowsDoNotEnlargeTheStrip() {
         val phone = Density(1.75f)
-        val tablet = Density(1.25f)
-        for (window in listOf(IntSize(720, 1600), IntSize(1600, 720))) {
-            val width = window.width - 42 // 12 dp at each edge
-            assertEquals(108, phone.galleryThumbnailCellWidthPx(window, width))
+        for (viewport in listOf(IntSize(720, 1600), IntSize(1600, 720), IntSize(2560, 720))) {
+            assertEquals(GalleryFilmstripSize(108, 64.dp, 1f), phone.galleryFilmstripSize(viewport))
         }
-        for (window in listOf(IntSize(1000, 1600), IntSize(1600, 1000))) {
-            val width = window.width - 30
-            assertEquals(80, tablet.galleryThumbnailCellWidthPx(window, width))
-        }
+        val density = Density(1f)
+        assertEquals(GalleryFilmstripSize(64, 64.dp, 1f), density.galleryFilmstripSize(IntSize(2200, 600)))
+        assertEquals(48, density.galleryFilmstripSize(IntSize(324, 800)).cellWidthPx)
+        assertEquals(1, density.galleryFilmstripSize(IntSize.Zero).cellWidthPx)
     }
 
-    @Test fun filmstripRespectsNarrowHostsAndUnmeasuredWindows() {
-        val density = Density(1f)
-        assertEquals(48, density.galleryThumbnailCellWidthPx(IntSize(1280, 800), 300))
-        assertEquals(48, density.galleryThumbnailCellWidthPx(IntSize.Zero, 300))
-        assertEquals(1, density.galleryThumbnailCellWidthPx(IntSize.Zero, 0))
+    @Test fun largeWindowsScaleWidthHeightAndClearanceTogether() {
+        val tablet = Density(1.25f)
+        for (viewport in listOf(IntSize(1000, 1600), IntSize(1600, 1000))) {
+            val normal = tablet.galleryFilmstripSize(viewport)
+            assertEquals(GalleryFilmstripSize(120, 96.dp, 1.5f), normal)
+            assertEquals(136.dp, galleryOriginalPillBottomMargin(true, 32.dp, normal.height))
+            assertEquals(24.dp, galleryOriginalPillBottomMargin(false, 32.dp, normal.height))
+        }
+        val large = Density(1f).galleryFilmstripSize(IntSize(1600, 1000))
+        assertEquals(GalleryFilmstripSize(128, 128.dp, 2f), large)
     }
 
     @Test fun aSettledStripReplacesAnUnmeasuredFractionalRequest() {

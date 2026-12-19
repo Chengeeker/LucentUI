@@ -65,6 +65,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -360,6 +361,10 @@ fun ReviewGallery(media: List<GalleryMedia>, start: Int, sources: Map<Int, Galle
             val chrome = showControls && !morphing && !closing && dragFraction == 0f
             val videoThumbnail = layoutItem.video.isNotBlank()
             val stripVisible = media.size > 1 && !(landscape && videoThumbnail)
+            val stripSize = density.galleryFilmstripSize(
+                if (viewport.isEmpty) LocalWindowInfo.current.containerSize
+                else IntSize(viewport.width.roundToInt(), viewport.height.roundToInt()),
+            )
             val stripBottom = if (videoThumbnail && videoControlsHeight > 0)
                 with(density) { videoControlsHeight.toDp() } + 8.dp else 32.dp
             val bottomInsets = WindowInsets.navigationBarsIgnoringVisibility.union(WindowInsets.displayCutout)
@@ -376,15 +381,15 @@ fun ReviewGallery(media: List<GalleryMedia>, start: Int, sources: Map<Int, Galle
                 } else Spacer(Modifier.size(48.dp))
             }
             if (chrome && layoutItem.hdr) HdrBadge(Modifier.align(Alignment.BottomEnd).windowInsetsPadding(bottomInsets)
-                .padding(end = 16.dp, bottom = if (media.size > 1) 110.dp else 24.dp))
+                .padding(end = 16.dp, bottom = if (media.size > 1) 46.dp + stripSize.height else 24.dp))
             // The original-file action follows the same glass preference as the top buttons.
-            // Center it just above the 64dp filmstrip (or above the bottom inset when alone).
+            // Follow the measured filmstrip geometry, including the large-window scale.
             if (chrome && !videoThumbnail) {
                 val highResState = currentOriginalState?.takeIf { it.url == layoutItem.url }
                 Box(
                     Modifier.align(Alignment.BottomCenter)
                         .windowInsetsPadding(bottomInsets)
-                        .padding(bottom = galleryOriginalPillBottomMargin(stripVisible, stripBottom)),
+                        .padding(bottom = galleryOriginalPillBottomMargin(stripVisible, stripBottom, stripSize.height)),
                     contentAlignment = Alignment.Center,
                 ) {
                     GalleryOriginalPill(highResState, layoutItem.hdr, canRequest = pageReady)
@@ -392,7 +397,8 @@ fun ReviewGallery(media: List<GalleryMedia>, start: Int, sources: Map<Int, Galle
             }
             if (chrome && stripVisible) GalleryThumbnails(media, pager, thumbnails,
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth().windowInsetsPadding(bottomInsets)
-                    .padding(start = FilmstripEdge, end = FilmstripEdge, bottom = stripBottom))
+                    .padding(start = FilmstripEdge, end = FilmstripEdge, bottom = stripBottom),
+                stripSize = stripSize)
 
         }
         }
@@ -418,21 +424,25 @@ internal fun galleryThumbnailOffsetToRequest(
 
 private val FilmstripEdge = 12.dp
 private val FilmstripReferenceLimit = 400.dp
+private val FilmstripScaleThreshold = 600.dp
 
-// Rotation preserves the portrait pitch. Wide windows reveal more thumbnails.
-internal fun Density.galleryThumbnailCellWidthPx(
-    window: IntSize,
-    availableWidthPx: Int,
-): Int {
-    val shortSide = minOf(window.width, window.height)
-    val portraitWidth = if (shortSide > 0) shortSide - 2 * FilmstripEdge.roundToPx() else availableWidthPx
-    val reference = minOf(availableWidthPx, portraitWidth, FilmstripReferenceLimit.roundToPx())
-    return (reference * .16f).roundToInt().coerceAtLeast(1)
+internal data class GalleryFilmstripSize(val cellWidthPx: Int, val height: Dp, val scale: Float)
+
+// The gallery may be in a split window. Rotating the same viewport keeps its short edge.
+internal fun Density.galleryFilmstripSize(viewport: IntSize): GalleryFilmstripSize {
+    val shortSide = minOf(viewport.width, viewport.height)
+    val reference = (shortSide - 2 * FilmstripEdge.roundToPx()).coerceIn(0, FilmstripReferenceLimit.roundToPx())
+    val extra = (shortSide - FilmstripScaleThreshold.toPx()).coerceAtLeast(0f)
+    val scale = 1f + extra / FilmstripReferenceLimit.toPx()
+    val pitch = reference * .16f
+    return GalleryFilmstripSize((pitch * scale).roundToInt().coerceAtLeast(1), 64.dp * scale, scale)
 }
 
 @Composable
 internal fun GalleryThumbnails(media: List<GalleryMedia>, pager: androidx.compose.foundation.pager.PagerState,
-    thumbnails: LazyListState, modifier: Modifier) {
+    thumbnails: LazyListState, modifier: Modifier,
+    stripSize: GalleryFilmstripSize = LocalDensity.current.galleryFilmstripSize(LocalWindowInfo.current.containerSize),
+) {
     val dragged by thumbnails.interactionSource.collectIsDraggedAsState()
     val mainDragged by pager.interactionSource.collectIsDraggedAsState()
     var scrollOwner by remember { mutableIntStateOf(1) }
@@ -444,9 +454,8 @@ internal fun GalleryThumbnails(media: List<GalleryMedia>, pager: androidx.compos
         else if (mainDragged) { scrollOwner = 1; thumbnails.stopScroll() }
     }
     BoxWithConstraints(modifier) {
-        val cellPixels = density.galleryThumbnailCellWidthPx(
-            LocalWindowInfo.current.containerSize, constraints.maxWidth,
-        ).toFloat()
+        val scale = stripSize.scale
+        val cellPixels = stripSize.cellWidthPx.coerceAtMost(constraints.maxWidth).coerceAtLeast(1).toFloat()
         val cell = with(density) { cellPixels.toDp() }
         val decay = rememberSplineBasedDecay<Float>()
         var dragDirection by remember { mutableFloatStateOf(0f) }
@@ -520,28 +529,28 @@ internal fun GalleryThumbnails(media: List<GalleryMedia>, pager: androidx.compos
         }
         LazyRow(state = thumbnails, flingBehavior = fling, overscrollEffect = null,
             contentPadding = PaddingValues(horizontal = (maxWidth - cell).coerceAtLeast(0.dp) / 2),
-            modifier = Modifier.height(64.dp)) {
+            modifier = Modifier.height(stripSize.height)) {
             items(media.size) { index ->
                 val item = media[index]
                 val selected = pager.currentPage == index
-                val outline = RoundedCornerShape(8.dp)
-                Box(Modifier.width(cell).fillMaxHeight().padding(horizontal = 3.dp, vertical = 2.dp)
-                    .then(if (selected) Modifier.border(2.dp, Color.White, outline) else Modifier)
+                val outline = RoundedCornerShape(8.dp * scale)
+                Box(Modifier.width(cell).fillMaxHeight().padding(horizontal = 3.dp * scale, vertical = 2.dp * scale)
+                    .then(if (selected) Modifier.border(2.dp * scale, Color.White, outline) else Modifier)
                     .semantics { this.selected = selected }
                     .reviewClickable { scrollOwner = 1; scope.launch { pager.scrollToPage(index) } }) {
-                    Box(Modifier.fillMaxSize().padding(2.dp).clip(RoundedCornerShape(6.dp))) {
+                    Box(Modifier.fillMaxSize().padding(2.dp * scale).clip(RoundedCornerShape(6.dp * scale))) {
                         val image = Modifier.fillMaxSize()
                         GalleryMediaImage(item.copy(url = item.preview.ifBlank { item.url }),
                             if (item.video.isNotBlank()) "第 ${index + 1} 个视频封面" else "第 ${index + 1} 张图片", image)
                         if (item.video.isNotBlank()) Icon(Icons.Rounded.PlayCircle, null,
-                            Modifier.align(Alignment.Center).size(20.dp), tint = Color.White)
+                            Modifier.align(Alignment.Center).size(20.dp * scale), tint = Color.White)
                         if (item.duration.isNotBlank()) Text(item.duration,
-                            Modifier.align(Alignment.BottomEnd).padding(2.dp)
+                            Modifier.align(Alignment.BottomEnd).padding(2.dp * scale)
                                 .background(Color.Black.copy(alpha = .7f), RoundedCornerShape(3.dp))
                                 .padding(horizontal = 3.dp, vertical = 1.dp),
                             color = Color.White, fontSize = 8.sp)
                         if (!selected) Box(Modifier.matchParentSize().background(Color.White.copy(alpha = .5f)))
-                        if (item.hdr) HdrBadge(Modifier.align(Alignment.BottomEnd).padding(3.dp),
+                        if (item.hdr) HdrBadge(Modifier.align(Alignment.BottomEnd).padding(3.dp * scale),
                             description = "第 ${index + 1} 张 HDR 图片", compact = true)
                     }
                 }
