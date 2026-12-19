@@ -7,7 +7,13 @@ import kotlinx.coroutines.CompletableDeferred
 import org.json.JSONArray
 import org.junit.Assert.assertTrue
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.Modifier
 import androidx.compose.runtime.*
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -17,6 +23,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import java.io.IOException
 
 @RunWith(RobolectricTestRunner::class)
@@ -108,9 +115,20 @@ class AppInfoUiTest {
         assertTrue(intent.selector!!.hasCategory(Intent.CATEGORY_BROWSABLE))
     }
 
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Test fun localDocumentsAreReadableWithoutAnAccount() {
-        var privacy by mutableStateOf(false)
-        ui.setContent { MaterialTheme { key(privacy) { AppDocument(privacy) {} } } }
+        ui.setContent {
+            MaterialTheme {
+                Surface(Modifier.fillMaxSize()) {
+                    val info = rememberAppInfo()
+                    Column {
+                        TextButton(onClick = info.licenses) { Text("查看许可") }
+                        TextButton(onClick = info.privacy) { Text("查看政策") }
+                    }
+                }
+            }
+        }
+        ui.onNodeWithText("查看许可").performClick()
         fun awaitText(text: String) {
             try {
                 ui.waitUntil(10000) {
@@ -131,7 +149,8 @@ class AppInfoUiTest {
         awaitText("TERMS AND CONDITIONS")
         ui.onNodeWithText("返回").performClick()
         ui.onNodeWithText("开放源代码许可").assertExists()
-        ui.runOnIdle { privacy = true }
+        ui.onNodeWithText("返回").performClick()
+        ui.onNodeWithText("查看政策").performClick()
         awaitText("1. 信息与用途")
         ui.onNodeWithText("7. 政策变更与联系").performScrollTo().assertIsDisplayed()
         ui.onNodeWithText("联系邮箱", substring = true).assertExists()
