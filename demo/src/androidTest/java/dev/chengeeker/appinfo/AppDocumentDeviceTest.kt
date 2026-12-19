@@ -32,9 +32,32 @@ class AppDocumentDeviceTest {
         ui.waitForIdle()
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val directory = checkNotNull(instrumentation.targetContext.getExternalFilesDir("app-info-tests"))
-        val bitmap = checkNotNull(instrumentation.uiAutomation.takeScreenshot())
-        File(directory, "$name.png").outputStream().use {
-            check(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it))
+        // The semantics tree can be ready before the dialog window reaches the display.
+        // Compare the middle half to ignore the clock and system bars. Reject blank frames.
+        val automation = instrumentation.uiAutomation
+        automation.waitForIdle(350L, 5_000L)
+        var previous: Bitmap? = null
+        ui.waitUntil(8_000) {
+            val capture = checkNotNull(automation.takeScreenshot())
+            val frame = checkNotNull(capture.copy(Bitmap.Config.ARGB_8888, false))
+            capture.recycle()
+            val body = Bitmap.createBitmap(frame, 0, frame.height / 4, frame.width, frame.height / 2)
+            val last = previous
+            val stable = last != null && body.sameAs(last)
+            last?.recycle()
+            previous = body
+            val visible = stable && (0 until body.height step 12).any { y ->
+                val left = body.getPixel(0, y)
+                (0 until body.width step 12).any { x -> body.getPixel(x, y) != left }
+            }
+            if (visible) {
+                File(directory, "$name.png").outputStream().use {
+                    check(frame.compress(Bitmap.CompressFormat.PNG, 100, it))
+                }
+                body.recycle()
+            }
+            frame.recycle()
+            visible
         }
     }
 
