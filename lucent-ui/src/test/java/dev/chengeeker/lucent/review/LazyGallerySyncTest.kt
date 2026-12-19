@@ -23,6 +23,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.junit.Assert.assertTrue
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntSize
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
@@ -133,6 +135,26 @@ class LazyGallerySyncTest {
 }
 
 class GalleryPlaybackCandidateTest {
+    @Test fun filmstripKeepsThePortraitPitchWhenRotated() {
+        val phone = Density(1.75f)
+        val tablet = Density(1.25f)
+        for (window in listOf(IntSize(720, 1600), IntSize(1600, 720))) {
+            val width = window.width - 42 // 12 dp at each edge
+            assertEquals(108, phone.galleryThumbnailCellWidthPx(window, width))
+        }
+        for (window in listOf(IntSize(1000, 1600), IntSize(1600, 1000))) {
+            val width = window.width - 30
+            assertEquals(80, tablet.galleryThumbnailCellWidthPx(window, width))
+        }
+    }
+
+    @Test fun filmstripRespectsNarrowHostsAndUnmeasuredWindows() {
+        val density = Density(1f)
+        assertEquals(48, density.galleryThumbnailCellWidthPx(IntSize(1280, 800), 300))
+        assertEquals(48, density.galleryThumbnailCellWidthPx(IntSize.Zero, 300))
+        assertEquals(1, density.galleryThumbnailCellWidthPx(IntSize.Zero, 0))
+    }
+
     @Test fun aSettledStripReplacesAnUnmeasuredFractionalRequest() {
         assertEquals(0f, galleryThumbnailOffsetToRequest(.01f, 0f, samePage = true, moving = false))
         assertNull(galleryThumbnailOffsetToRequest(.01f, .01f, samePage = true, moving = true))

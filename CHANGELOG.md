@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1+44
+
+- Keep gallery thumbnail cells the same size in both orientations. Wide windows show more photos, with the selected thumbnail still centered.
+
 ## 0.2.40+42
 
 - Pull the feed or replies down to reveal refresh status below the toolbar. Background updates keep the list in place.

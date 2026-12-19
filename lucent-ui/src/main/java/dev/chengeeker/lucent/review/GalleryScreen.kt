@@ -59,10 +59,13 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionOnScreen
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -389,7 +392,7 @@ fun ReviewGallery(media: List<GalleryMedia>, start: Int, sources: Map<Int, Galle
             }
             if (chrome && stripVisible) GalleryThumbnails(media, pager, thumbnails,
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth().windowInsetsPadding(bottomInsets)
-                    .padding(start = 12.dp, end = 12.dp, bottom = stripBottom))
+                    .padding(start = FilmstripEdge, end = FilmstripEdge, bottom = stripBottom))
 
         }
         }
@@ -413,6 +416,20 @@ internal fun galleryThumbnailOffsetToRequest(
     else -> null
 }
 
+private val FilmstripEdge = 12.dp
+private val FilmstripReferenceLimit = 400.dp
+
+// Rotation preserves the portrait pitch. Wide windows reveal more thumbnails.
+internal fun Density.galleryThumbnailCellWidthPx(
+    window: IntSize,
+    availableWidthPx: Int,
+): Int {
+    val shortSide = minOf(window.width, window.height)
+    val portraitWidth = if (shortSide > 0) shortSide - 2 * FilmstripEdge.roundToPx() else availableWidthPx
+    val reference = minOf(availableWidthPx, portraitWidth, FilmstripReferenceLimit.roundToPx())
+    return (reference * .16f).roundToInt().coerceAtLeast(1)
+}
+
 @Composable
 internal fun GalleryThumbnails(media: List<GalleryMedia>, pager: androidx.compose.foundation.pager.PagerState,
     thumbnails: LazyListState, modifier: Modifier) {
@@ -427,11 +444,13 @@ internal fun GalleryThumbnails(media: List<GalleryMedia>, pager: androidx.compos
         else if (mainDragged) { scrollOwner = 1; thumbnails.stopScroll() }
     }
     BoxWithConstraints(modifier) {
-        val cell = maxWidth * .16f
-        val cellPixels = with(density) { cell.toPx() }
+        val cellPixels = density.galleryThumbnailCellWidthPx(
+            LocalWindowInfo.current.containerSize, constraints.maxWidth,
+        ).toFloat()
+        val cell = with(density) { cellPixels.toDp() }
         val decay = rememberSplineBasedDecay<Float>()
         var dragDirection by remember { mutableFloatStateOf(0f) }
-        LaunchedEffect(dragged) {
+        LaunchedEffect(dragged, cellPixels) {
             if (dragged) {
                 dragDirection = 0f
                 var previous: Float? = null
@@ -500,7 +519,7 @@ internal fun GalleryThumbnails(media: List<GalleryMedia>, pager: androidx.compos
             }
         }
         LazyRow(state = thumbnails, flingBehavior = fling, overscrollEffect = null,
-            contentPadding = PaddingValues(horizontal = (maxWidth - cell) / 2),
+            contentPadding = PaddingValues(horizontal = (maxWidth - cell).coerceAtLeast(0.dp) / 2),
             modifier = Modifier.height(64.dp)) {
             items(media.size) { index ->
                 val item = media[index]
