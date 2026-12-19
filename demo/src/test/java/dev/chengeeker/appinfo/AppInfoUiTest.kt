@@ -1,6 +1,11 @@
 package dev.chengeeker.appinfo
 
 import android.app.Application
+import android.content.Intent
+import android.net.Uri
+import kotlinx.coroutines.CompletableDeferred
+import org.json.JSONArray
+import org.junit.Assert.assertTrue
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.*
@@ -19,27 +24,88 @@ import java.io.IOException
 class AppInfoUiTest {
     @get:Rule val ui = createAndroidComposeRule<ComponentActivity>()
 
-    @Test fun retryAndChannelChangesDoNotRepeatTheRequest() {
-        var requests = 0
+    private fun manual() = ui.onNode(hasText("检查更新") and hasClickAction())
+
+    @Test fun manualChecksUseTheRememberedChannelOnlyWhenRequested() {
+        val requests = mutableListOf<Boolean>()
         var generation by mutableIntStateOf(0)
+        var opened: Uri? = null
+        val feed = ReleaseFeed("Review")
+        ui.activity.getSharedPreferences("app_release_channel", 0).edit().putBoolean("preview", false).apply()
         ui.setContent {
             MaterialTheme {
                 key(generation) {
-                    UpdateDialog(releaseFeed, "1.0.0", 1, load = {
-                        if (++requests == 1) throw IOException()
-                        listOf(Release("v1.0.0", false), Release("v2.0.0-rc.1", true))
-                    }) {}
+                    UpdateDialog(feed, "3.20.0", 317, load = { preview ->
+                        requests.add(preview)
+                        if (requests.size == 1) throw IOException()
+                        if (!preview) Candidate("v3.20.0", "3.20.0", false, 317)
+                        else Candidate("v3.20.1-rc.1", "3.20.1-rc.1", true, 318, "Review_v3.20.1-rc.1.apk")
+                    }, open = { opened = it }) {}
                 }
             }
         }
-        ui.onNodeWithText("重试").performClick()
+        ui.onNodeWithText("当前版本 3.20.0（317）").assertExists()
+        ui.onNodeWithText("检查失败，请稍后重试").assertExists()
+        manual().assertIsEnabled().performClick()
         ui.onNodeWithText("已是最新版本").assertExists()
         ui.onNodeWithText("预发行版").performClick()
-        ui.onNodeWithText("发现新版本 2.0.0-rc.1").assertExists()
-        ui.onNodeWithText("查看更新").assertExists()
-        ui.runOnIdle { assertEquals(2, requests); generation++ }
+        ui.onNodeWithText("已是最新版本").assertDoesNotExist()
+        ui.onNodeWithText("下载更新").assertDoesNotExist()
+        ui.runOnIdle { assertEquals(listOf(false, false), requests) }
+        manual().performClick()
+        ui.onNodeWithText("发现新版本 3.20.1-rc.1（318）").assertExists()
+        ui.onNodeWithText("下载更新").assertIsDisplayed().performClick()
+        ui.runOnIdle {
+            assertEquals("https://github.com/Chengeeker/Review/releases/download/v3.20.1-rc.1/Review_v3.20.1-rc.1.apk", opened.toString())
+            assertEquals(listOf(false, false, true), requests)
+            generation++
+        }
         ui.onNodeWithText("预发行版").assertIsSelected()
-        ui.runOnIdle { assertEquals(3, requests) }
+        ui.onNodeWithText("下载更新").assertExists()
+        ui.runOnIdle { assertEquals(listOf(false, false, true, true), requests) }
+        ui.onNodeWithText("正式版").performClick()
+        ui.onNodeWithText("下载更新").assertDoesNotExist()
+        ui.runOnIdle { assertEquals(4, requests.size) }
+    }
+
+    @Test fun changingChannelDiscardsPendingResponseAndManualCheckUsesFallbackPage() {
+        val first = CompletableDeferred<Candidate?>()
+        var requests = 0
+        var opened: Uri? = null
+        ui.activity.getSharedPreferences("app_release_channel", 0).edit().putBoolean("preview", false).apply()
+        ui.setContent {
+            MaterialTheme {
+                UpdateDialog(ReleaseFeed("Review"), "1.0.0", 1, load = {
+                    if (++requests == 1) first.await() else Candidate("v1.0.1+2", "1.0.1", true, 2)
+                }, open = { opened = it }) {}
+            }
+        }
+        manual().assertIsNotEnabled()
+        ui.onNodeWithText("预发行版").performClick()
+        manual().assertIsEnabled().performClick()
+        ui.runOnIdle { first.complete(Candidate("v4.0.0", "4.0.0", true, 4, "Review_v4.0.0.apk")) }
+        ui.onNodeWithText("发现新版本 1.0.1（2）").assertIsDisplayed()
+        ui.onNodeWithText("下载更新").assertDoesNotExist()
+        ui.onNodeWithText("查看发行页").performClick()
+        ui.runOnIdle {
+            assertEquals("https://github.com/Chengeeker/Review/releases/tag/v1.0.1%2B2", opened.toString())
+            assertEquals(2, requests)
+        }
+    }
+
+    @Test fun publicAssetsOnlyAndExplicitBrowserTarget() {
+        val data = JSONArray("""[{"tag_name":"v3.20.1","draft":false,"prerelease":false,"name":"Review 3.20.1+318",
+            "assets":[{"name":"Review_v3.20.1.apk","size":10,"state":"uploaded"},
+            {"name":"Review-v3.20.1-arm64.apk","size":0,"state":"starter"}]}]""")
+        val rows = releaseRows(data, false)
+        assertEquals(listOf("Review_v3.20.1.apk"), rows.single().apks)
+        assertTrue(releaseRows(data, true).isEmpty())
+        val app = ReleaseFeed("Review")
+        val link = app.link(app.select(rows, false, "3.20.0", 317)!!)
+        val intent = browserIntent(link)
+        assertEquals(Intent.ACTION_VIEW, intent.action)
+        assertEquals("https://github.com/Chengeeker/Review/releases/download/v3.20.1/Review_v3.20.1.apk", intent.dataString)
+        assertTrue(intent.selector!!.hasCategory(Intent.CATEGORY_BROWSABLE))
     }
 
     @Test fun localDocumentsAreReadableWithoutAnAccount() {

@@ -52,9 +52,9 @@ fun ReviewSettingsRoot(model:DemoModel,open:(String)->Unit,embedded:Boolean=fals
   }
   ReferenceGroup("关于与支持") {
    LucentRow("检查更新",icon=Icons.Outlined.SystemUpdate,onClick=info.check)
-   LucentRow("关于应用","版本 ${BuildConfig.VERSION_NAME}",Icons.Outlined.Info,onClick={open("about")})
    LucentRow("开放源代码许可",icon=Icons.Outlined.Description,onClick=info.licenses)
    LucentRow("隐私政策",icon=Icons.Outlined.PrivacyTip,onClick=info.privacy)
+   LucentRow("关于应用","版本 ${BuildConfig.VERSION_NAME}（${BuildConfig.VERSION_CODE}）",Icons.Outlined.Info,onClick={open("about")})
   }
  }
 }
