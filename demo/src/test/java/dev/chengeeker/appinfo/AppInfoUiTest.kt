@@ -28,6 +28,7 @@ class AppInfoUiTest {
 
     @Test fun manualChecksUseTheRememberedChannelOnlyWhenRequested() {
         val requests = mutableListOf<Boolean>()
+        var pulses = 0
         var generation by mutableIntStateOf(0)
         var opened: Uri? = null
         val feed = ReleaseFeed("Review")
@@ -35,7 +36,7 @@ class AppInfoUiTest {
         ui.setContent {
             MaterialTheme {
                 key(generation) {
-                    UpdateDialog(feed, "3.20.0", 317, load = { preview ->
+                    UpdateDialog(feed, "3.20.0", 317, pulse = { pulses++ }, load = { preview ->
                         requests.add(preview)
                         if (requests.size == 1) throw IOException()
                         if (!preview) Candidate("v3.20.0", "3.20.0", false, 317)
@@ -48,6 +49,7 @@ class AppInfoUiTest {
         ui.onNodeWithText("3.20.0（317）").assertIsDisplayed()
         ui.onNodeWithText("检查结果").assertIsDisplayed()
         ui.onNodeWithText("检查失败").assertExists()
+        ui.runOnIdle { assertEquals(0, pulses) }
         manual().assertIsEnabled().performClick()
         ui.onNodeWithText("已是最新版本").assertIsDisplayed()
         val left = ui.onNodeWithText("关闭").fetchSemanticsNode().boundsInRoot
@@ -59,7 +61,10 @@ class AppInfoUiTest {
         ui.onNodeWithText("已是最新版本").assertDoesNotExist()
         ui.onNodeWithText("尚未检查").assertIsDisplayed()
         ui.onNodeWithText("下载更新").assertDoesNotExist()
-        ui.runOnIdle { assertEquals(listOf(false, false), requests) }
+        ui.runOnIdle {
+            assertEquals(2, pulses)
+            assertEquals(listOf(false, false), requests)
+        }
         manual().performClick()
         ui.onNodeWithText("检查结果").assertDoesNotExist()
         ui.onNodeWithText("最新版本").assertIsDisplayed()
@@ -68,26 +73,35 @@ class AppInfoUiTest {
         ui.runOnIdle {
             assertEquals("https://github.com/Chengeeker/Review/releases/download/v3.20.1-rc.1/Review_v3.20.1-rc.1.apk", opened.toString())
             assertEquals(listOf(false, false, true), requests)
+            assertEquals(4, pulses)
             generation++
         }
         ui.onNodeWithText("预发行版").assertIsSelected()
         ui.onNodeWithText("下载更新").assertExists()
-        ui.runOnIdle { assertEquals(listOf(false, false, true, true), requests) }
+        ui.runOnIdle {
+            assertEquals(4, pulses)
+            assertEquals(listOf(false, false, true, true), requests)
+        }
         ui.onNodeWithText("正式版").performClick()
         ui.onNodeWithText("下载更新").assertDoesNotExist()
         ui.onNodeWithText("最新版本").assertDoesNotExist()
         ui.onNodeWithText("尚未检查").assertIsDisplayed()
-        ui.runOnIdle { assertEquals(4, requests.size) }
+        ui.onNodeWithText("关闭").performClick()
+        ui.runOnIdle {
+            assertEquals(6, pulses)
+            assertEquals(4, requests.size)
+        }
     }
 
     @Test fun changingChannelDiscardsPendingResponseAndManualCheckUsesFallbackPage() {
         val first = CompletableDeferred<Candidate?>()
         var requests = 0
+        var pulses = 0
         var opened: Uri? = null
         ui.activity.getSharedPreferences("app_release_channel", 0).edit().putBoolean("preview", false).apply()
         ui.setContent {
             MaterialTheme {
-                UpdateDialog(ReleaseFeed("Review"), "1.0.0", 1, load = {
+                UpdateDialog(ReleaseFeed("Review"), "1.0.0", 1, pulse = { pulses++ }, load = {
                     if (++requests == 1) first.await() else Candidate("v1.0.1+2", "1.0.1", true, 2)
                 }, open = { opened = it }) {}
             }
@@ -103,6 +117,7 @@ class AppInfoUiTest {
         ui.runOnIdle {
             assertEquals("https://github.com/Chengeeker/Review/releases/tag/v1.0.1%2B2", opened.toString())
             assertEquals(2, requests)
+            assertEquals(3, pulses)
         }
     }
 

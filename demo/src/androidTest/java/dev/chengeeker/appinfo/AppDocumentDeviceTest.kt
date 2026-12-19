@@ -62,10 +62,11 @@ class AppDocumentDeviceTest {
     }
 
     @Test fun localDocumentsAreReadableWithoutAnAccount() {
+        var pulses = 0
         ui.setContent {
             MaterialTheme {
                 Surface(Modifier.fillMaxSize()) {
-                    val info = rememberAppInfo()
+                    val info = rememberAppInfo { pulses++ }
                     Column {
                         TextButton(onClick = info.licenses) { Text("查看许可") }
                         TextButton(onClick = info.privacy) { Text("查看政策") }
@@ -87,17 +88,20 @@ class AppDocumentDeviceTest {
         screenshot("privacy")
         ui.onNodeWithText("7. 政策变更与联系").performScrollTo().assertIsDisplayed()
         ui.onNodeWithText("联系邮箱", substring = true).assertExists()
+        ui.onNodeWithText("返回").performClick()
+        ui.runOnIdle { assertEquals(4, pulses) }
     }
 
     @Test fun availableUpdateAndMissingAttachment() {
         val feed = ReleaseFeed("Review")
         val release = Release("v3.20.1", false, apks = listOf("Review_v3.20.1.apk"), notes = "3.20.1+318")
+        var pulses = 0
         var current = release
         var opened: Uri? = null
         ui.activity.getSharedPreferences("app_release_channel", 0).edit().putBoolean("preview", false).apply()
         ui.setContent {
             MaterialTheme {
-                UpdateDialog(feed, "3.20.0", 317,
+                UpdateDialog(feed, "3.20.0", 317, pulse = { pulses++ },
                     load = { feed.select(listOf(current), it, "3.20.0", 317) },
                     open = { opened = it }) {}
             }
@@ -124,6 +128,7 @@ class AppDocumentDeviceTest {
         ui.onNodeWithText("下载更新").performClick()
         ui.runOnIdle {
             assertEquals("https://github.com/Chengeeker/Review/releases/download/v3.20.1/Review_v3.20.1.apk", opened.toString())
+            assertEquals(1, pulses)
             current = release.copy(apks = emptyList())
         }
         ui.onNode(hasText("检查更新") and hasClickAction()).performClick()
@@ -133,6 +138,7 @@ class AppDocumentDeviceTest {
         ui.onNodeWithText("查看发行页").performClick()
         ui.runOnIdle {
             assertEquals("https://github.com/Chengeeker/Review/releases/tag/v3.20.1", opened.toString())
+            assertEquals(3, pulses)
         }
     }
 }

@@ -34,7 +34,7 @@ import dev.chengeeker.lucent.demo.data.DemoModel
 // Adapted from Review SettingsScreens.kt; only routes and app-specific labels differ.
 @Composable
 fun ReviewSettingsRoot(model:DemoModel,open:(String)->Unit,embedded:Boolean=false) {
- val info = dev.chengeeker.appinfo.rememberAppInfo()
+ val info = dev.chengeeker.appinfo.rememberAppInfo(dev.chengeeker.lucent.review.reviewPulse())
  val top=if(embedded) LocalDemoContentTop.current else WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
  Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start=16.dp,end=16.dp,top=top+20.dp,bottom=104.dp)) {
   ReferenceGroup("偏好与功能") {
