@@ -27,7 +27,7 @@ jobs:
       - name: Build and lint the ARM64 Demo
         env:
           JAVA_TOOL_OPTIONS: -Drobolectric.dependency.repo.url=https://repo.maven.apache.org/maven2
-        run: bash ./gradlew --no-daemon :demo:lintVitalRelease :demo:assembleRelease :lucent-ui:testDebugUnitTest --tests '*LazyGallerySyncTest' --tests '*ReadingRefreshTest' --tests '*GalleryPlaybackCandidateTest' --tests '*StickyHeaderTest' --tests '*PostMenuGlassTest' --tests '*FeedPrefetchTest' --tests '*FeedTailTest' --tests '*CustomOpticsTest' :demo:testDebugUnitTest --tests '*CustomGlassSettingsTest'
+        run: bash ./gradlew --no-daemon :demo:lintVitalRelease :demo:assembleRelease :lucent-ui:testDebugUnitTest --tests '*LazyGallerySyncTest' --tests '*ReadingRefreshTest' --tests '*GalleryPlaybackCandidateTest' --tests '*StickyHeaderTest' --tests '*PostMenuGlassTest' --tests '*FeedPrefetchTest' --tests '*FeedTailTest' --tests '*CustomOpticsTest' :demo:testDebugUnitTest --tests '*ReleaseSelectionTest' --tests '*AppInfoUiTest' --tests '*CustomGlassSettingsTest'
       - name: Show failed test details
         if: failure()
         run: |

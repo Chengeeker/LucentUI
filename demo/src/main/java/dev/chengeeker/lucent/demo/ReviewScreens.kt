@@ -34,6 +34,7 @@ import dev.chengeeker.lucent.demo.data.DemoModel
 // Adapted from Review SettingsScreens.kt; only routes and app-specific labels differ.
 @Composable
 fun ReviewSettingsRoot(model:DemoModel,open:(String)->Unit,embedded:Boolean=false) {
+ val info = dev.chengeeker.appinfo.rememberAppInfo()
  val top=if(embedded) LocalDemoContentTop.current else WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
  Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start=16.dp,end=16.dp,top=top+20.dp,bottom=104.dp)) {
   ReferenceGroup("偏好与功能") {
@@ -50,7 +51,10 @@ fun ReviewSettingsRoot(model:DemoModel,open:(String)->Unit,embedded:Boolean=fals
    LucentRow(if(model.str("account").isBlank())"登录账号" else "账号管理",icon=Icons.Outlined.Login,onClick={open("account")})
   }
   ReferenceGroup("关于与支持") {
-   LucentRow("关于 Lucent UI","版本 ${BuildConfig.VERSION_NAME}",Icons.Outlined.Info,onClick={open("about")})
+   LucentRow("检查更新",icon=Icons.Outlined.SystemUpdate,onClick=info.check)
+   LucentRow("关于应用","版本 ${BuildConfig.VERSION_NAME}",Icons.Outlined.Info,onClick={open("about")})
+   LucentRow("开放源代码许可",icon=Icons.Outlined.Description,onClick=info.licenses)
+   LucentRow("隐私政策",icon=Icons.Outlined.PrivacyTip,onClick=info.privacy)
   }
  }
 }
