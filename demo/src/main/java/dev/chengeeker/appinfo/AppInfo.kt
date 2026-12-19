@@ -1,9 +1,7 @@
 package dev.chengeeker.appinfo
 
 import android.content.Context
-import android.graphics.drawable.ColorDrawable
 import android.os.Build
-import android.view.WindowManager.LayoutParams.MATCH_PARENT
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -18,7 +16,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.Role
@@ -112,8 +109,7 @@ internal fun AppDocument(privacy: Boolean, close: () -> Unit) {
         val window = (LocalView.current.parent as? DialogWindowProvider)?.window
         LaunchedEffect(window, surface) {
             if (window == null) return@LaunchedEffect
-            window.setLayout(MATCH_PARENT, MATCH_PARENT)
-            window.setBackgroundDrawable(ColorDrawable(surface.toArgb()))
+            @Suppress("DEPRECATION")
             if (Build.VERSION.SDK_INT >= 29) {
                 window.isStatusBarContrastEnforced = false
                 window.isNavigationBarContrastEnforced = false
@@ -131,7 +127,10 @@ internal fun AppDocument(privacy: Boolean, close: () -> Unit) {
             }
         }
         Surface(Modifier.fillMaxSize(), color = surface) {
-            Box(Modifier.fillMaxSize().safeDrawingPadding(), contentAlignment = Alignment.TopCenter) {
+            Box(
+                Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.systemBars.union(WindowInsets.displayCutout)),
+                contentAlignment = Alignment.TopCenter
+            ) {
                 Column(Modifier.widthIn(max = 760.dp).fillMaxSize()) {
                     Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 16.dp).heightIn(min = 56.dp),
                         verticalAlignment = Alignment.CenterVertically) {

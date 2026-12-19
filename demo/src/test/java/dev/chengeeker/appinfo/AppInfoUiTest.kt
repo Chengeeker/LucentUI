@@ -118,7 +118,10 @@ class AppInfoUiTest {
                     ui.onAllNodesWithText(text, substring = true, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
                 }
             } catch (e: ComposeTimeoutException) {
-                throw AssertionError("Missing $text in " + ui.onAllNodes(isRoot(), useUnmergedTree = true).printToString(), e)
+                throw AssertionError("Missing $text in " + ui.onAllNodes(isRoot(), useUnmergedTree = true)
+                    .fetchSemanticsNodes().indices.joinToString { index ->
+                        ui.onAllNodes(isRoot(), useUnmergedTree = true)[index].printToString()
+                    }, e)
             }
         }
         val library = "AndroidX · Jetpack Compose · Material 3"
