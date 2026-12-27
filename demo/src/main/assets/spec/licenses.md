@@ -1,6 +1,6 @@
 # Open-source notices
 
-Lucent UI is distributed under the MIT License. Selected components are adapted from Chengeeker’s Review. The glass shader retains the notices of Tim Lehmann and Sebastian Degenaar.
+Lucent UI is distributed under the MITNC-1.0 License. Selected components are adapted from Chengeeker’s Review. The glass shader retains the notices of Tim Lehmann and Sebastian Degenaar.
 
 AndroidX / Compose / Media3 / Material Components / Material icons: Copyright The Android Open Source Project and Google, Apache-2.0.
 Kotlin / kotlinx.coroutines: Copyright JetBrains s.r.o. and contributors, Apache-2.0.

@@ -34,6 +34,6 @@ Lucent UI 基于 [Material Design 3](https://m3.material.io/) 和 [Compose Mater
 
 ## 许可与贡献
 
-Lucent UI 使用 [MIT 许可证](LICENSE)。部分实现改编自 Review 和其他开源项目，依赖项遵循各自的许可证。详见[署名](NOTICE.md)、[许可说明](docs/licenses.md)和[来源记录](docs/scope-and-sources.md)。
+Lucent UI 使用 [MITNC-1.0 许可证](LICENSE)。部分实现改编自 Review 和其他开源项目，依赖项遵循各自的许可证。详见[署名](NOTICE.md)、[许可说明](docs/licenses.md)和[来源记录](docs/scope-and-sources.md)。
 
 欢迎反馈和贡献。建议新增或调整组件、交互时，请说明使用场景，并同步更新规范与 Demo。

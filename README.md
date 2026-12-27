@@ -34,6 +34,6 @@ Download the [ARM64 demo APK](https://github.com/Chengeeker/LucentUI/releases/la
 
 ## License and contributions
 
-Lucent UI is released under the [MIT License](LICENSE). Selected implementations are adapted from Review and other open-source work; dependencies retain their respective licenses. See [attributions](NOTICE.md), [license notices](docs/licenses.md), and [source notes](docs/scope-and-sources.md).
+Lucent UI is released under the [MITNC-1.0 License](LICENSE). Selected implementations are adapted from Review and other open-source work; dependencies retain their respective licenses. See [attributions](NOTICE.md), [license notices](docs/licenses.md), and [source notes](docs/scope-and-sources.md).
 
 Feedback and contributions are welcome. For a proposed component or interaction change, include the use case and update the specification and demo alongside the implementation.
