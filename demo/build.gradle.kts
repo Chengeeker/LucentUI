@@ -9,8 +9,8 @@ android {
         applicationId = "dev.chengeeker.lucent.demo"
         minSdk = 26
         targetSdk = 36
-        versionCode = 47
-        versionName = "0.3.4"
+        versionCode = 48
+        versionName = "0.3.5"
         ndk { abiFilters += "arm64-v8a" }
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

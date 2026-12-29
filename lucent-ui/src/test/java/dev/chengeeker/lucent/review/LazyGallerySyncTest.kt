@@ -70,6 +70,76 @@ class LazyGallerySyncTest {
         assertEquals(original, galleryAnchor(b, b, Rect.Zero))
     }
 
+    @Test fun hostedFlightKeepsFullInWindowBoundsAndFadesChromeSymmetrically() {
+        val bounds = Rect(30f, -20f, 230f, 180f)
+        val inWindow = Rect(30f, 0f, 230f, 180f)
+        val bar = Rect(0f, 0f, 400f, 96f)
+        val full = Rect(0f, 0f, 400f, 800f)
+        val a = checkNotNull(galleryAnchor(bounds, inWindow, bar))
+        assertEquals(inWindow, a.inWindow)
+        assertEquals(inWindow, a.hostedClipTo(full, 0f))
+        assertEquals(full, a.hostedClipTo(full, 1f))
+        assertEquals(Rect(15f, 0f, 315f, 490f), a.hostedClipTo(full, 0.5f))
+
+        assertEquals(1f, galleryChromeAlpha(0f), 0f)
+        assertEquals(0.5f, galleryChromeAlpha(0.3f), 0.001f)
+        assertEquals(0f, galleryChromeAlpha(0.6f), 0f)
+        assertEquals(0f, galleryChromeAlpha(1f), 0f)
+        assertTrue(galleryChromeAlpha(0.15f) > galleryChromeAlpha(0.3f))
+        assertTrue(galleryChromeAlpha(0.3f) > galleryChromeAlpha(0.45f))
+    }
+
+    @Test fun hostedFlightInBackdropHostHidesWholeSourceAndFadesOverlay() {
+        val source = GalleryOrigin(0.dp)
+        val position = androidx.compose.runtime.mutableFloatStateOf(0f)
+        var overlayAlpha = -1f
+        var sourceAlpha = -1f
+        compose.setContent {
+            dev.chengeeker.lucent.BackdropHost(overlay = {
+                Box(Modifier.offset(y = 0.dp).galleryHeader().size(120.dp, 80.dp))
+            }) {
+                Box(Modifier.offset(y = 20.dp).size(100.dp).gallerySource(source))
+            }
+        }
+        compose.runOnIdle {
+            val page = checkNotNull(source.page)
+            val bitmap = android.graphics.Bitmap.createBitmap(10, 10, android.graphics.Bitmap.Config.ARGB_8888)
+            val anchor = checkNotNull(source.anchor())
+            val flight = GalleryFlight(source, anchor, GalleryPlane(bitmap, Rect(0f, 0f, 100f, 100f), Rect(0f, 0f, 100f, 100f)))
+            source.covered = true
+            page.galleryFlight = GalleryBackdropFlight(flight, scrimAlpha = { position.floatValue }, position = { position.floatValue })
+            sourceAlpha = if (source.covered) 0f else 1f
+            overlayAlpha = galleryChromeAlpha(page.galleryFlight!!.scrimAlpha())
+        }
+        assertEquals(0f, sourceAlpha, 0f)
+        assertEquals(1f, overlayAlpha, 0f)
+        compose.runOnIdle {
+            position.floatValue = 0.3f
+            overlayAlpha = galleryChromeAlpha(checkNotNull(source.page?.galleryFlight).scrimAlpha())
+        }
+        assertEquals(0.5f, overlayAlpha, 0.001f)
+        compose.runOnIdle {
+            position.floatValue = 0.6f
+            overlayAlpha = galleryChromeAlpha(checkNotNull(source.page?.galleryFlight).scrimAlpha())
+        }
+        assertEquals(0f, overlayAlpha, 0f)
+        compose.runOnIdle {
+            position.floatValue = 1f
+            overlayAlpha = galleryChromeAlpha(checkNotNull(source.page?.galleryFlight).scrimAlpha())
+        }
+        assertEquals(0f, overlayAlpha, 0f)
+        compose.runOnIdle {
+            val page = checkNotNull(source.page)
+            page.galleryFlight = null
+            source.covered = false
+            sourceAlpha = if (source.covered) 0f else 1f
+            val scrim = page.galleryFlight?.scrimAlpha?.invoke() ?: page.galleryDragScrim?.invoke()
+            overlayAlpha = if (scrim != null) galleryChromeAlpha(scrim) else 1f
+        }
+        assertEquals(1f, sourceAlpha, 0f)
+        assertEquals(1f, overlayAlpha, 0f)
+    }
+
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
     @Test fun gallerySourceTracksTheMovingHeaderWithinItsOwnHost() {
