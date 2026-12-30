@@ -121,7 +121,8 @@ fun ReviewGallery(media: List<GalleryMedia>, start: Int, sources: Map<Int, Galle
     val pagePlanes = remember { mutableMapOf<Int, () -> GalleryPlane?>() }
     val closing = motion.returning
     val preparingFlight = openingAnchor != null && openingImage != null && motion.position == 0f && !closing
-    val morphing = preparingFlight || (flight != null && (motion.position < 1f || closing))
+    var prewarmingClose by remember { mutableStateOf(false) }
+    val morphing = !prewarmingClose && (preparingFlight || (flight != null && (motion.position < 1f || closing)))
     var dragFraction by remember { mutableFloatStateOf(0f) }
     fun scrimAlpha() = motion.position * (1f - dragFraction).coerceIn(0f, 1f)
     DisposableEffect(flight) {
@@ -148,8 +149,9 @@ fun ReviewGallery(media: List<GalleryMedia>, start: Int, sources: Map<Int, Galle
         }
     }
     fun close() {
-        if (motion.returning) return
-        if (flight == null || motion.position >= 1f) {
+        if (motion.returning || prewarmingClose) return
+        val wasOpen = flight == null || motion.position >= 1f
+        if (wasOpen) {
             val page = pager.currentPage
             val source = sources[page]
             val anchor = source?.anchor()
@@ -158,13 +160,26 @@ fun ReviewGallery(media: List<GalleryMedia>, start: Int, sources: Map<Int, Galle
             pager.requestScrollToPage(page)
         }
         val generation = ++returnGeneration
-        motion.returnToSource {
-            flight?.source?.covered = false
+        val startReturn: () -> Unit = {
+            motion.returnToSource {
+                flight?.source?.covered = false
+                scope.launch {
+                    withFrameNanos {}
+                    snapshotFlow { !motion.holdingGesture || !motion.returning || generation != returnGeneration }.first { it }
+                    if (motion.returning && generation == returnGeneration) onClose()
+                }
+            }
+        }
+        if (wasOpen && flight?.source?.page != null) {
+            prewarmingClose = true
             scope.launch {
                 withFrameNanos {}
-                snapshotFlow { !motion.holdingGesture || !motion.returning || generation != returnGeneration }.first { it }
-                if (motion.returning && generation == returnGeneration) onClose()
+                withFrameNanos {}
+                prewarmingClose = false
+                startReturn()
             }
+        } else {
+            startReturn()
         }
     }
     @Composable fun Content(inDialog: Boolean) {
@@ -174,7 +189,7 @@ fun ReviewGallery(media: List<GalleryMedia>, start: Int, sources: Map<Int, Galle
         var zoomed by remember { mutableStateOf(false) }
         var dragY by remember(pager.currentPage) { mutableFloatStateOf(0f) }
         LaunchedEffect(pager.currentPage) { dragFraction = 0f }
-        val dragSourcePage = if (!morphing && !closing && dragFraction > 0f) sources[pager.currentPage]?.page else null
+        val dragSourcePage = if (!morphing && !closing) sources[pager.currentPage]?.page else null
         DisposableEffect(dragSourcePage) {
             val getter: () -> Float = { (1f - dragFraction).coerceIn(0f, 1f) }
             if (dragSourcePage != null) dragSourcePage.galleryDragScrim = getter
