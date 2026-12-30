@@ -58,9 +58,9 @@ fun ReviewSettingsRoot(model:DemoModel,open:(String)->Unit,embedded:Boolean=fals
   }
  }
 }
-@Composable private fun ReferenceGroup(title:String,content:@Composable ColumnScope.()->Unit) {
+@Composable private fun ReferenceGroup(title:String,content:@Composable ()->Unit) {
  Text(title,Modifier.padding(horizontal=16.dp).padding(bottom=12.dp),style=MaterialTheme.typography.titleSmall,color=MaterialTheme.colorScheme.onSurfaceVariant)
- SettingsCard(content);Spacer(Modifier.height(32.dp))
+ SettingsCard(content=content);Spacer(Modifier.height(32.dp))
 }
 @Composable private fun ReferenceToggle(title:String,summary:String,icon:androidx.compose.ui.graphics.vector.ImageVector,value:Boolean,change:(Boolean)->Unit) {
  SettingsTile(headlineContent={Text(title,fontSize=16.sp,fontWeight=reviewWeight(FontWeight.SemiBold))},
