@@ -262,17 +262,19 @@ private fun BackupPage(webdav: Boolean, model: DemoModel) {
             }
         }
         Spacer(Modifier.height(16.dp))
-        Surface(shape = RoundedCornerShape(24.dp), color = colors.surfaceContainerLowest) {
-            Column(Modifier.selectableGroup()) {
-                listOf(false, true).forEach { selected ->
-                    Row(Modifier.fillMaxWidth().selectable(full == selected, interactionSource = null, indication = null, role = androidx.compose.ui.semantics.Role.RadioButton, onClick = dev.chengeeker.lucent.review.hapticClick { full = selected }).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Text(if(selected) "加密全量备份" else "全量安全备份", style = MaterialTheme.typography.titleMedium)
-                            Text(if(selected) "含演示账号及 WebDAV 密码" else "不含账号及 WebDAV 密码", style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
-                            if(selected) Text("使用独立密码加密，请妥善保管", style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
-                        }
-                        Spacer(Modifier.width(12.dp)); RadioButton(full == selected, null, Modifier.size(24.dp))
+        dev.chengeeker.lucent.review.SegmentedSettingsSurface(
+            color = colors.surfaceContainerLowest,
+            outerRadius = 24.dp,
+            modifier = Modifier.selectableGroup(),
+        ) {
+            listOf(false, true).forEach { selected ->
+                Row(Modifier.fillMaxWidth().selectable(full == selected, interactionSource = null, indication = null, role = androidx.compose.ui.semantics.Role.RadioButton, onClick = dev.chengeeker.lucent.review.hapticClick { full = selected }).padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(if(selected) "加密全量备份" else "全量安全备份", style = MaterialTheme.typography.titleMedium)
+                        Text(if(selected) "含演示账号及 WebDAV 密码" else "不含账号及 WebDAV 密码", style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
+                        if(selected) Text("使用独立密码加密，请妥善保管", style = MaterialTheme.typography.bodyMedium, color = colors.onSurfaceVariant)
                     }
+                    Spacer(Modifier.width(12.dp)); RadioButton(full == selected, null, Modifier.size(24.dp))
                 }
             }
         }
